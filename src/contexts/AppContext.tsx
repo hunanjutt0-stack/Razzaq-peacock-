@@ -394,12 +394,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (name: string, email: string, password: string): Promise<void> => {
       try {
         const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        if (name.trim()) {
-          await updateProfile(result.user, { displayName: name.trim() });
+        const trimmedName = name.trim();
+        if (trimmedName) {
+          await updateProfile(result.user, { displayName: trimmedName });
         }
-        setUser({
+        const profile: UserProfile = {
           ...mapFirebaseUser(result.user),
-          name: name.trim() || mapFirebaseUser(result.user).name,
+          name: trimmedName || mapFirebaseUser(result.user).name,
+        };
+        setUser(profile);
+        await syncUserProfileToFirestore({
+          uid: profile.uid,
+          displayName: profile.name,
+          email: profile.email,
+          photoURL: profile.photoURL,
+          provider: profile.provider,
+          emailVerified: profile.emailVerified,
         });
       } catch (err) {
         throw extractAuthFailure(err, "createUserWithEmailAndPassword");
