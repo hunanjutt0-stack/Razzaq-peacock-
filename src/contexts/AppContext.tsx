@@ -58,8 +58,8 @@ interface AppContextValue {
   isAuthLoading: boolean;
   redirectError: FirebaseAuthFailure | null;
   clearRedirectError: () => void;
-  route: "/" | "/admin";
-  navigateTo: (path: "/" | "/admin") => void;
+  route: AppRoute;
+  navigateTo: (path: AppRoute, sectionId?: string) => void;
   farmSettings: FarmSettings;
   siteConfig: SiteConfig;
   catalogListings: CatalogListing[];
@@ -184,9 +184,14 @@ const REDIRECT_FALLBACK_CODES = new Set([
   "auth/internal-error",
 ]);
 
-function readCurrentRoute(): "/" | "/admin" {
+export type AppRoute = "/" | "/gallery" | "/admin";
+
+function readCurrentRoute(): AppRoute {
   if (typeof window === "undefined") return "/";
-  return window.location.pathname.startsWith("/admin") ? "/admin" : "/";
+  const path = window.location.pathname;
+  if (path.startsWith("/admin")) return "/admin";
+  if (path.startsWith("/gallery")) return "/gallery";
+  return "/";
 }
 
 function listingToCollectionItem(item: CatalogListing): CollectionItem {
@@ -221,7 +226,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [redirectError, setRedirectError] = useState<FirebaseAuthFailure | null>(null);
-  const [route, setRoute] = useState<"/" | "/admin">(readCurrentRoute);
+  const [route, setRoute] = useState<AppRoute>(readCurrentRoute);
 
   const [farmSettings, setFarmSettings] = useState<FarmSettings>(DEFAULT_FARM_SETTINGS);
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => structuredClone(DEFAULT_SITE_CONFIG));
@@ -249,12 +254,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const isAdmin = useMemo(() => isAuthorizedAdmin(user), [user]);
 
-  const navigateTo = useCallback((path: "/" | "/admin") => {
-    if (window.location.pathname !== path) {
-      window.history.pushState({}, "", path);
+  const navigateTo = useCallback((path: AppRoute, sectionId?: string) => {
+    const nextUrl = sectionId ? `${path}#${sectionId}` : path;
+    if (window.location.pathname !== path || window.location.hash !== (sectionId ? `#${sectionId}` : "")) {
+      window.history.pushState({}, "", nextUrl);
     }
     setRoute(path);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (sectionId) {
+      window.setTimeout(() => {
+        const target = document.getElementById(sectionId);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth" });
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }, 60);
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }, []);
 
   useEffect(() => {

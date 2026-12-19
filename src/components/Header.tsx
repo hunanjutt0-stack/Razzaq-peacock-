@@ -13,11 +13,18 @@ import {
 import { useApp } from "../contexts/AppContext";
 import { VerifiedBadgeIcon } from "./Icons";
 
-const NAV_LINKS = [
-  { label: "Peafowl Sales", href: "#collections" },
-  { label: "Stud Services", href: "#stud-services" },
-  { label: "Farm Tour", href: "#farm-tour" },
-  { label: "Contact", href: "#contact" },
+interface NavItem {
+  label: string;
+  sectionId?: string;
+  route?: "/" | "/gallery";
+}
+
+const NAV_LINKS: NavItem[] = [
+  { label: "Peafowl Sales", sectionId: "collections" },
+  { label: "Stud Services", sectionId: "stud-services" },
+  { label: "Farm Tour", sectionId: "farm-tour" },
+  { label: "Sanctuary Gallery", route: "/gallery" },
+  { label: "Contact", sectionId: "contact" },
 ];
 
 export function Header() {
@@ -25,6 +32,7 @@ export function Header() {
     user,
     isAdmin,
     isAuthLoading,
+    route,
     navigateTo,
     isMuted,
     toggleMute,
@@ -69,7 +77,7 @@ export function Header() {
               playClick();
               setIsMobileMenuOpen((prev) => !prev);
             }}
-            className="md:hidden p-2 -ml-2 text-neutral-700 hover:text-black transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="lg:hidden p-2 -ml-2 text-neutral-700 hover:text-black transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
             aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -106,17 +114,44 @@ export function Header() {
         </div>
 
         {/* Zone 2: Primary Navigation Links (+ Admin strictly for verified owner) */}
-        <nav className="hidden md:flex items-center gap-7 lg:gap-9" aria-label="Primary navigation">
-          {NAV_LINKS.map((link) => (
-            <a
-              key={link.href}
-              href={link.href}
-              onClick={() => playClick()}
-              className="text-sm font-medium text-neutral-600 hover:text-[#0D0D0D] transition-colors whitespace-nowrap shrink-0 relative py-1 after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1px] after:w-0 after:bg-[#C9A434] hover:after:w-full after:transition-all after:duration-200"
-            >
-              {link.label}
-            </a>
-          ))}
+        <nav className="hidden lg:flex items-center gap-6 xl:gap-8" aria-label="Primary navigation">
+          {NAV_LINKS.map((link) => {
+            if (link.route) {
+              const isActive = route === link.route;
+              return (
+                <button
+                  key={link.label}
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    navigateTo(link.route as "/" | "/gallery");
+                  }}
+                  aria-current={isActive ? "page" : undefined}
+                  className={`text-sm font-medium transition-colors whitespace-nowrap shrink-0 relative py-1 after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1px] after:bg-[#C9A434] after:transition-all after:duration-200 ${
+                    isActive
+                      ? "text-[#0D0D0D] after:w-full"
+                      : "text-neutral-600 hover:text-[#0D0D0D] after:w-0 hover:after:w-full"
+                  }`}
+                >
+                  {link.label}
+                </button>
+              );
+            }
+            return (
+              <a
+                key={link.label}
+                href={`#${link.sectionId}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  playClick();
+                  navigateTo("/", link.sectionId);
+                }}
+                className="text-sm font-medium text-neutral-600 hover:text-[#0D0D0D] transition-colors whitespace-nowrap shrink-0 relative py-1 after:content-[''] after:absolute after:left-0 after:bottom-0 after:h-[1px] after:w-0 after:bg-[#C9A434] hover:after:w-full after:transition-all after:duration-200"
+              >
+                {link.label}
+              </a>
+            );
+          })}
           {isAdmin && (
             <button
               type="button"
@@ -286,22 +321,46 @@ export function Header() {
       {isMobileMenuOpen && (
         <nav
           aria-label="Mobile navigation"
-          className="md:hidden border-t border-neutral-200 bg-white px-4 py-3 animate-[fadeIn_0.16s_ease-out]"
+          className="lg:hidden border-t border-neutral-200 bg-white px-4 py-3 animate-[fadeIn_0.16s_ease-out]"
         >
           <div className="flex flex-col divide-y divide-neutral-100">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                onClick={() => {
-                  playClick();
-                  setIsMobileMenuOpen(false);
-                }}
-                className="py-3 text-sm font-medium text-neutral-800 hover:text-[#C9A434] transition-colors"
-              >
-                {link.label}
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              if (link.route) {
+                const isActive = route === link.route;
+                return (
+                  <button
+                    key={link.label}
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      setIsMobileMenuOpen(false);
+                      navigateTo(link.route as "/" | "/gallery");
+                    }}
+                    aria-current={isActive ? "page" : undefined}
+                    className={`py-3 text-left text-sm font-medium transition-colors ${
+                      isActive ? "text-[#9C7C1C] font-semibold" : "text-neutral-800 hover:text-[#C9A434]"
+                    }`}
+                  >
+                    {link.label}
+                  </button>
+                );
+              }
+              return (
+                <a
+                  key={link.label}
+                  href={`#${link.sectionId}`}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playClick();
+                    setIsMobileMenuOpen(false);
+                    navigateTo("/", link.sectionId);
+                  }}
+                  className="py-3 text-sm font-medium text-neutral-800 hover:text-[#C9A434] transition-colors"
+                >
+                  {link.label}
+                </a>
+              );
+            })}
             {isAdmin && (
               <button
                 type="button"

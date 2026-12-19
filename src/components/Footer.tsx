@@ -5,7 +5,7 @@ import { buildSiteWhatsAppUrl } from "../lib/applySiteTheme";
 import { TikTokIcon, WhatsAppIcon } from "./Icons";
 
 export function Footer() {
-  const { siteConfig, isMuted, toggleMute, playClick, setPrivacyModalOpen } = useApp();
+  const { siteConfig, isMuted, toggleMute, playClick, setPrivacyModalOpen, navigateTo } = useApp();
   const { branding, contact } = siteConfig;
   const waUrl = buildSiteWhatsAppUrl(siteConfig);
 
@@ -96,22 +96,66 @@ export function Footer() {
             </h4>
             <ul className="space-y-3 text-sm text-neutral-300">
               <li>
-                <a href="#collections" className="hover:text-white transition-colors">
+                <a
+                  href="#collections"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playClick();
+                    navigateTo("/", "collections");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
                   Shop Collections
                 </a>
               </li>
               <li>
-                <a href="#stud-services" className="hover:text-white transition-colors">
+                <a
+                  href="#stud-services"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playClick();
+                    navigateTo("/", "stud-services");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
                   Stud Services
                 </a>
               </li>
               <li>
-                <a href="#farm-tour" className="hover:text-white transition-colors">
+                <a
+                  href="#farm-tour"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playClick();
+                    navigateTo("/", "farm-tour");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
                   Farm Tour
                 </a>
               </li>
               <li>
-                <a href="#pricing" className="hover:text-white transition-colors">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playClick();
+                    navigateTo("/gallery");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
+                  Sanctuary Gallery
+                </button>
+              </li>
+              <li>
+                <a
+                  href="#pricing"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    playClick();
+                    navigateTo("/", "pricing");
+                  }}
+                  className="hover:text-white transition-colors"
+                >
                   VIP Memberships
                 </a>
               </li>

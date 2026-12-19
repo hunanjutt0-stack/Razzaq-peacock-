@@ -72,7 +72,7 @@ function AppShell() {
   };
 
   const orderedBodySections = siteConfig.sections.order
-    .filter((key) => key !== "footer" && key !== "juttAi")
+    .filter((key) => key !== "footer" && key !== "juttAi" && key !== "gallery")
     .filter((key) => siteConfig.sections.enabled[key])
     .map((key) => sectionMap[key])
     .filter(Boolean);
@@ -87,7 +87,7 @@ function AppShell() {
       <Header />
 
       <main className="flex-1">
-        {orderedBodySections}
+        {route === "/gallery" ? <GallerySection /> : orderedBodySections}
         <Banner300x250AdSlot />
       </main>
 

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ShieldCheck, Truck, MapPin, Feather } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Truck, MapPin, Feather } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
 import { buildSiteWhatsAppUrl } from "../lib/applySiteTheme";
 import { WhatsAppIcon } from "./Icons";
@@ -273,7 +273,7 @@ export function DeliverySection() {
 }
 
 export function GallerySection() {
-  const { displayCollections, siteConfig } = useApp();
+  const { displayCollections, siteConfig, navigateTo, playClick, route } = useApp();
   const [failed, setFailed] = useState<Record<string, boolean>>({});
 
   // Exclude any image URL or filename already rendered in Our Collections or Hero
@@ -307,6 +307,21 @@ export function GallerySection() {
       style={{ backgroundColor: "var(--surface)", color: "var(--text)" }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {route === "/gallery" && (
+          <div className="mb-8">
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                navigateTo("/");
+              }}
+              className="inline-flex items-center gap-2 text-sm font-medium text-neutral-600 hover:text-[#0D0D0D] transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back to Home
+            </button>
+          </div>
+        )}
         <div className="text-center max-w-2xl mx-auto mb-12">
           <p
             className="text-xs font-semibold tracking-[0.12em] uppercase mb-2"
