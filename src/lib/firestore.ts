@@ -210,6 +210,30 @@ export function subscribeUserOrders(
   );
 }
 
+export function subscribeUserDoc(
+  userId: string,
+  onUpdate: (docData: UserDirectoryRecord | null) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, "users", userId),
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate({
+          id: snap.id,
+          uid: snap.id,
+          ...(snap.data() as Omit<UserDirectoryRecord, "id" | "uid">),
+        });
+      } else {
+        onUpdate(null);
+      }
+    },
+    (err) => {
+      console.error("[Firestore] user profile listener error:", err);
+      onUpdate(null);
+    },
+  );
+}
+
 // ---------- User Sync & Customer Submissions ----------
 
 export async function syncUserProfileToFirestore(profile: {
@@ -660,4 +684,60 @@ export async function resetSiteConfig(adminEmail: string): Promise<SiteConfig> {
     adminEmail,
     "Reset live site config (config/site) back to safe defaults",
   );
+}
+
+export async function saveAdsterraConfig(
+  adsterra: SiteConfig["adsterra"],
+  adminEmail: string,
+): Promise<SiteConfig["adsterra"]> {
+  const sanitized = mergeSiteConfig({ adsterra }).adsterra;
+  await setDoc(
+    doc(db, "config", "site"),
+    {
+      adsterra: sanitized,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminEmail.toLowerCase(),
+    },
+    { merge: true },
+  );
+  await logAdminAction({
+    adminEmail,
+    action: "ADS_CONFIG_UPDATE",
+    targetType: "config",
+    targetId: "config/site",
+    summary: `Updated Adsterra ads config (master: ${sanitized.enabled ? "ON" : "OFF"}, hideForPaidUsers: ${sanitized.hideForPaidUsers ? "ON" : "OFF"}, native: ${sanitized.slots.nativeBanner.enabled ? "ON" : "OFF"}, 300x250: ${sanitized.slots.banner300x250.enabled ? "ON" : "OFF"}, socialBar: ${sanitized.slots.socialBar.enabled ? "ON" : "OFF"})`,
+  });
+  return sanitized;
+}
+
+export async function activateVipUserFromOrder(
+  order: OrderRecord,
+  adminEmail: string,
+): Promise<void> {
+  if (!order.userId || order.userId === "guest") return;
+  const isYearly =
+    order.itemName.toLowerCase().includes("year") || Number(order.totalPKR) >= 2400;
+  const durationMs = isYearly ? 365 * 24 * 60 * 60 * 1000 : 30 * 24 * 60 * 60 * 1000;
+  await setDoc(
+    doc(db, "users", order.userId),
+    {
+      role: "vip",
+      isVip: true,
+      isPremium: true,
+      adFree: true,
+      planStatus: "active",
+      planName: order.itemName,
+      premiumPlan: isYearly ? "VIP Yearly" : "VIP Monthly",
+      tier: isYearly ? "yearly" : "vip",
+      subscriptionExpiresAtMs: Date.now() + durationMs,
+    },
+    { merge: true },
+  );
+  await logAdminAction({
+    adminEmail,
+    action: "VIP_ACTIVATED",
+    targetType: "user",
+    targetId: order.userId,
+    summary: `Activated ad-free ${isYearly ? "VIP Yearly" : "VIP Monthly"} plan for ${order.customerEmail} (Order ${order.orderNumber})`,
+  });
 }

@@ -7,6 +7,7 @@ import {
   Layers,
   LayoutDashboard,
   Loader2,
+  Megaphone,
   Package,
   Palette,
   PhoneCall,
@@ -24,6 +25,7 @@ import {
   formatFirestoreError,
   formatTimestamp,
   resetSiteConfig,
+  saveAdsterraConfig,
   saveSiteConfig,
   subscribeAdminLogs,
   subscribeAllBookings,
@@ -51,6 +53,7 @@ import { AdminContactTab } from "./AdminContactTab";
 import { AdminSectionsTab } from "./AdminSectionsTab";
 import { AdminJuttAiTab } from "./AdminJuttAiTab";
 import { AdminBackupTab } from "./AdminBackupTab";
+import { AdminAdsTab } from "./AdminAdsTab";
 
 type AdminTab =
   | "overview"
@@ -59,6 +62,7 @@ type AdminTab =
   | "contact"
   | "sections"
   | "juttAi"
+  | "ads"
   | "backup"
   | "orders"
   | "catalog"
@@ -80,6 +84,7 @@ const TABS: TabDef[] = [
   { id: "contact", label: "WhatsApp & Contact", icon: PhoneCall, group: "Control Center" },
   { id: "sections", label: "Sections", icon: Layers, group: "Control Center" },
   { id: "juttAi", label: "JUTT AI", icon: Bot, group: "Control Center" },
+  { id: "ads", label: "Ads Management", icon: Megaphone, group: "Control Center" },
   { id: "backup", label: "Backup & Safety", icon: ShieldCheck, group: "Control Center" },
   { id: "orders", label: "Orders & EasyPaisa", icon: Receipt, group: "Store Operations" },
   { id: "catalog", label: "Birds / Collections", icon: Package, group: "Store Operations" },
@@ -244,6 +249,31 @@ function AuthorizedAdminWorkspace() {
       type: "ok",
       text: `Loaded into draft: ${summary} Click "Save & Publish" to push live.`,
     });
+  };
+
+  const handleSaveAds = async (adsterra: SiteConfig["adsterra"]) => {
+    setIsSavingConfig(true);
+    setConfigNotice(null);
+    try {
+      const savedAds = await saveAdsterraConfig(adsterra, adminEmail);
+      const nextConfig: SiteConfig = { ...draftConfig, adsterra: savedAds };
+      setDraftConfig(structuredClone(nextConfig));
+      setBaselineJson(serializeConfig(nextConfig));
+      setConfigNotice({
+        type: "ok",
+        text: `Ads config published live (Master: ${savedAds.enabled ? "ON" : "OFF"}, VIP Ad-Free Gate: ${savedAds.hideForPaidUsers ? "ON" : "OFF"}).`,
+      });
+    } catch (err) {
+      setConfigNotice({
+        type: "err",
+        text: formatFirestoreError(
+          err,
+          "Could not save Ads config. Ensure Firestore rules allow admin writes on /config/site.",
+        ),
+      });
+    } finally {
+      setIsSavingConfig(false);
+    }
   };
 
   const controlTabs = TABS.filter((t) => t.group === "Control Center");
@@ -452,6 +482,14 @@ function AuthorizedAdminWorkspace() {
           )}
           {activeTab === "juttAi" && (
             <AdminJuttAiTab draft={draftConfig} onChange={setDraftConfig} />
+          )}
+          {activeTab === "ads" && (
+            <AdminAdsTab
+              draft={draftConfig}
+              isSaving={isSavingConfig}
+              onChange={setDraftConfig}
+              onSaveAds={handleSaveAds}
+            />
           )}
           {activeTab === "backup" && (
             <AdminBackupTab

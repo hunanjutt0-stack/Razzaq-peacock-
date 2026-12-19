@@ -92,6 +92,21 @@ export interface SeoConfig {
   metaDescription: string;
 }
 
+export interface AdsterraSlotConfig {
+  enabled: boolean;
+  code: string;
+}
+
+export interface AdsterraConfig {
+  enabled: boolean;
+  hideForPaidUsers: boolean;
+  slots: {
+    nativeBanner: AdsterraSlotConfig;
+    banner300x250: AdsterraSlotConfig;
+    socialBar: AdsterraSlotConfig;
+  };
+}
+
 export interface SiteConfig {
   theme: ThemeConfig;
   branding: BrandingConfig;
@@ -99,6 +114,7 @@ export interface SiteConfig {
   sections: SectionsConfig;
   juttAi: JuttAiConfig;
   seo: SeoConfig;
+  adsterra: AdsterraConfig;
   updatedAt?: unknown;
   updatedBy?: string;
 }
@@ -324,6 +340,24 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     metaDescription:
       "Ultra-premium peacock sales and exclusive stud farm services featuring majestic peafowl bloodlines in Sangla Hill, Punjab, Pakistan.",
   },
+  adsterra: {
+    enabled: false,
+    hideForPaidUsers: true,
+    slots: {
+      nativeBanner: {
+        enabled: true,
+        code: `<script async fetchpriority="high" data-cfasync="false" src="https://bauval.org/21/7ed4e7c85c00bf0d6a2afc80371fe44f"></script><div id="container-7ed4e7c85c00bf0d6a2afc80371fe44f"></div>`,
+      },
+      banner300x250: {
+        enabled: true,
+        code: `<script>atOptions = {'key':'431bbd8f87da045a2e77ec5e1ae917ba','format':'iframe','height':250,'width':300,'params':{}};</script><script data-cfasync="false" src="https://bauval.org/22/431bbd8f87da045a2e77ec5e1ae917ba"></script>`,
+      },
+      socialBar: {
+        enabled: true,
+        code: `<script data-cfasync="false" src="https://bauval.org/14/7a4b9e0205b100a2ed4aa2e86a5eea4e"></script>`,
+      },
+    },
+  },
 };
 
 export function sanitizeHexColor(value: unknown, fallback: string): string {
@@ -451,6 +485,22 @@ export function mergeSiteConfig(raw: unknown): SiteConfig {
 
   const rawSeo = src.seo && typeof src.seo === "object" ? src.seo : {};
 
+  const rawAdsterra = src.adsterra && typeof src.adsterra === "object" ? src.adsterra : {};
+  const rawAdSlots =
+    rawAdsterra.slots && typeof rawAdsterra.slots === "object"
+      ? (rawAdsterra.slots as Record<string, unknown>)
+      : {};
+  const parseSlot = (slotRaw: unknown, fallbackSlot: AdsterraSlotConfig): AdsterraSlotConfig => {
+    const obj = slotRaw && typeof slotRaw === "object" ? (slotRaw as Record<string, unknown>) : {};
+    return {
+      enabled: asBool(obj.enabled, fallbackSlot.enabled),
+      code:
+        typeof obj.code === "string"
+          ? obj.code.trim().slice(0, 5000)
+          : fallbackSlot.code,
+    };
+  };
+
   return {
     theme: {
       preset,
@@ -515,6 +565,15 @@ export function mergeSiteConfig(raw: unknown): SiteConfig {
     seo: {
       metaTitle: asString(rawSeo.metaTitle, d.seo.metaTitle, 100) || d.seo.metaTitle,
       metaDescription: asString(rawSeo.metaDescription, d.seo.metaDescription, 220),
+    },
+    adsterra: {
+      enabled: asBool(rawAdsterra.enabled, d.adsterra.enabled),
+      hideForPaidUsers: asBool(rawAdsterra.hideForPaidUsers, d.adsterra.hideForPaidUsers),
+      slots: {
+        nativeBanner: parseSlot(rawAdSlots.nativeBanner, d.adsterra.slots.nativeBanner),
+        banner300x250: parseSlot(rawAdSlots.banner300x250, d.adsterra.slots.banner300x250),
+        socialBar: parseSlot(rawAdSlots.socialBar, d.adsterra.slots.socialBar),
+      },
     },
     updatedAt: (raw as { updatedAt?: unknown }).updatedAt,
     updatedBy: typeof (raw as { updatedBy?: unknown }).updatedBy === "string"

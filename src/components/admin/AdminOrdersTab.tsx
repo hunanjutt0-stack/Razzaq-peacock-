@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Check, Download, Eye, Loader2, Search, X } from "lucide-react";
 import {
+  activateVipUserFromOrder,
   formatFirestoreError,
   formatPKR,
   formatTimestamp,
@@ -59,7 +60,19 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
     setFeedback(null);
     try {
       await updateOrderRecord(order.id, updates, { adminEmail, action, summary });
-      setFeedback({ type: "ok", text: summary });
+      let feedbackMsg = summary;
+      if (
+        updates.status === "Verified" &&
+        (order.itemType === "membership" || /vip|ad-free/i.test(order.itemName || ""))
+      ) {
+        try {
+          await activateVipUserFromOrder(order, adminEmail);
+          feedbackMsg = `${summary} · User ad-free VIP plan activated.`;
+        } catch (vipErr) {
+          console.error("[AdminOrdersTab] VIP activation error:", vipErr);
+        }
+      }
+      setFeedback({ type: "ok", text: feedbackMsg });
       if (selectedOrder?.id === order.id) {
         setSelectedOrder({ ...selectedOrder, ...updates });
       }

@@ -17,12 +17,14 @@ import {
   subscribeFarmSettings,
   subscribePublicCollections,
   subscribeSiteConfig,
+  subscribeUserDoc,
   subscribeUserOrders,
   syncUserProfileToFirestore,
 } from "../lib/firestore";
+import { hasActiveMembershipOrder, hasActivePaidPlan, isAdFreeUser } from "../lib/adFreeGate";
 import { applySiteThemeToDom } from "../lib/applySiteTheme";
 import { COLLECTIONS, type CollectionItem } from "../data/catalog";
-import type { CatalogListing, FarmSettings, OrderRecord } from "../types/admin";
+import type { CatalogListing, FarmSettings, OrderRecord, UserDirectoryRecord } from "../types/admin";
 import { DEFAULT_SITE_CONFIG, type SiteConfig } from "../types/siteConfig";
 
 export interface UserProfile {
@@ -63,6 +65,8 @@ interface AppContextValue {
   catalogListings: CatalogListing[];
   displayCollections: CollectionItem[];
   userOrders: OrderRecord[];
+  userDoc: UserDirectoryRecord | null;
+  isAdFree: boolean;
   isMuted: boolean;
   toggleMute: () => void;
   playClick: () => void;
@@ -223,6 +227,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => structuredClone(DEFAULT_SITE_CONFIG));
   const [catalogListings, setCatalogListings] = useState<CatalogListing[]>([]);
   const [userOrders, setUserOrders] = useState<OrderRecord[]>([]);
+  const [userDoc, setUserDoc] = useState<UserDirectoryRecord | null>(null);
 
   const [isMuted, setIsMuted] = useState<boolean>(() => {
     try {
@@ -327,15 +332,43 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Subscribe strictly to the logged-in user's own orders
+  // Subscribe strictly to the logged-in user's own orders and profile doc
   useEffect(() => {
     if (!user?.uid) {
       setUserOrders([]);
+      setUserDoc(null);
       return;
     }
-    const unsub = subscribeUserOrders(user.uid, setUserOrders);
-    return () => unsub();
+    const unsubOrders = subscribeUserOrders(user.uid, setUserOrders);
+    const unsubDoc = subscribeUserDoc(user.uid, setUserDoc);
+    return () => {
+      unsubOrders();
+      unsubDoc();
+    };
   }, [user?.uid]);
+
+  const effectiveUser = useMemo<UserProfile | null>(() => {
+    if (!user) return null;
+    const paid = hasActivePaidPlan(user, userDoc, userOrders);
+    const membershipOrder = hasActiveMembershipOrder(userOrders);
+    const resolvedPlan =
+      membershipOrder.planName ||
+      (userDoc?.premiumPlan === "VIP Yearly" || userDoc?.tier === "yearly"
+        ? "VIP Yearly"
+        : userDoc?.premiumPlan === "VIP Monthly" || paid
+          ? "VIP Monthly"
+          : undefined);
+    return {
+      ...user,
+      isPremium: paid,
+      premiumPlan: paid ? resolvedPlan : undefined,
+    };
+  }, [user, userDoc, userOrders]);
+
+  const isAdFree = useMemo(
+    () => isAdFreeUser(effectiveUser, userDoc, siteConfig, userOrders),
+    [effectiveUser, userDoc, siteConfig, userOrders],
+  );
 
   useEffect(() => {
     try {
@@ -435,6 +468,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await signOut(auth);
       setUser(null);
       setUserOrders([]);
+      setUserDoc(null);
       setRedirectError(null);
       setLogoutModalOpen(false);
       setProfileModalOpen(false);
@@ -507,7 +541,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return (
     <AppContext.Provider
       value={{
-        user,
+        user: effectiveUser,
         isAdmin,
         isAuthLoading,
         redirectError,
@@ -519,6 +553,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         catalogListings,
         displayCollections,
         userOrders,
+        userDoc,
+        isAdFree,
         isMuted,
         toggleMute,
         playClick,

@@ -100,6 +100,14 @@ export interface UserDirectoryRecord {
   provider?: string;
   emailVerified?: boolean;
   role?: "customer" | "vip" | "admin";
+  isVip?: boolean;
+  isPremium?: boolean;
+  adFree?: boolean;
+  planStatus?: string;
+  planName?: string;
+  premiumPlan?: string;
+  tier?: string;
+  subscriptionExpiresAtMs?: number;
   adminNotes?: string;
   createdAt?: unknown;
   lastLoginAt?: unknown;

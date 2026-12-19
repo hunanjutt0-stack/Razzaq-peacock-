@@ -20,6 +20,11 @@ import { PaymentModal } from "./components/PaymentModal";
 import { LogoutModal, PrivacyModal, ProfileModal, VerifiedModal } from "./components/InfoModals";
 import { Chatbot } from "./components/Chatbot";
 import { AdminPanel } from "./components/admin/AdminPanel";
+import {
+  Banner300x250AdSlot,
+  NativeBannerAdSlot,
+  SocialBarAdController,
+} from "./components/AdsterraSlots";
 import type { SectionKey } from "./types/siteConfig";
 
 function AppShell() {
@@ -39,6 +44,7 @@ function AppShell() {
   if (route === "/admin") {
     return (
       <>
+        <SocialBarAdController />
         <AdminPanel />
         <AuthModal />
       </>
@@ -49,11 +55,13 @@ function AppShell() {
     hero: <Hero key="hero" />,
     bloodlines: <Brands key="bloodlines" onSelectBloodline={handleSelectBloodline} />,
     collections: (
-      <Collections
-        key="collections"
-        highlightedId={highlightedId}
-        onClearHighlight={() => setHighlightedId(null)}
-      />
+      <div key="collections-wrap">
+        <Collections
+          highlightedId={highlightedId}
+          onClearHighlight={() => setHighlightedId(null)}
+        />
+        <NativeBannerAdSlot />
+      </div>
     ),
     about: <AboutSection key="about" />,
     delivery: <DeliverySection key="delivery" />,
@@ -71,13 +79,17 @@ function AppShell() {
 
   return (
     <div
+      data-rjb-app-root="true"
       className="min-h-screen flex flex-col"
       style={{ backgroundColor: "var(--surface)", color: "var(--text)" }}
     >
       <AnnouncementBar />
       <Header />
 
-      <main className="flex-1">{orderedBodySections}</main>
+      <main className="flex-1">
+        {orderedBodySections}
+        <Banner300x250AdSlot />
+      </main>
 
       {siteConfig.sections.enabled.footer && <Footer />}
 
@@ -89,6 +101,7 @@ function AppShell() {
       <ProfileModal />
       <PrivacyModal />
       <Chatbot />
+      <SocialBarAdController />
     </div>
   );
 }
