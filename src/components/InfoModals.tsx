@@ -115,7 +115,7 @@ export function ProfileModal() {
   } = useApp();
   if (!isProfileModalOpen || !user) return null;
 
-  const initials = (user.name || user.email || user.phoneNumber || "U").trim().charAt(0).toUpperCase();
+  const initials = (user.name || user.email || "U").trim().charAt(0).toUpperCase();
 
   return (
     <div
@@ -167,19 +167,13 @@ export function ProfileModal() {
             <span className="font-medium text-[#0D0D0D]">{user.name}</span>
           </div>
           <div className="flex justify-between gap-4">
-            <span className="text-neutral-500">{user.email ? "Email" : "Phone"}</span>
-            <span className="font-medium text-[#0D0D0D] truncate">
-              {user.email || user.phoneNumber || "—"}
-            </span>
+            <span className="text-neutral-500">Email</span>
+            <span className="font-medium text-[#0D0D0D] truncate">{user.email}</span>
           </div>
           <div className="flex justify-between gap-4">
             <span className="text-neutral-500">Sign-In Method</span>
             <span className="font-medium text-[#0D0D0D]">
-              {user.provider === "google"
-                ? "Google"
-                : user.provider === "phone"
-                  ? "Phone (SMS OTP)"
-                  : "Email & Password"}
+              {user.provider === "google" ? "Google" : "Email & Password"}
             </span>
           </div>
           <div className="flex justify-between gap-4">

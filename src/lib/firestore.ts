@@ -240,7 +240,6 @@ export async function syncUserProfileToFirestore(profile: {
   uid: string;
   displayName: string;
   email: string;
-  phoneNumber?: string | null;
   photoURL: string | null;
   provider: string;
   emailVerified: boolean;
@@ -252,7 +251,6 @@ export async function syncUserProfileToFirestore(profile: {
         uid: profile.uid,
         displayName: profile.displayName,
         email: profile.email,
-        ...(profile.phoneNumber ? { phoneNumber: profile.phoneNumber } : {}),
         photoURL: profile.photoURL,
         provider: profile.provider,
         emailVerified: profile.emailVerified,

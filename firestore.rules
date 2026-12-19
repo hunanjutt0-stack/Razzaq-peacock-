@@ -89,7 +89,7 @@ service cloud.firestore {
       allow update: if isAdmin() || (
         isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(["uid", "displayName", "email", "phoneNumber", "photoURL", "provider", "emailVerified", "lastLoginAt", "lastLoginAtMs"])
+          .hasOnly(["uid", "displayName", "email", "photoURL", "provider", "emailVerified", "lastLoginAt", "lastLoginAtMs"])
       );
 
       allow delete: if isAdmin();
