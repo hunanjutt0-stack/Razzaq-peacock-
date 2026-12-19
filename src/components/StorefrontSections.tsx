@@ -1,39 +1,51 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ShieldCheck, Truck, MapPin, Feather } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
 import { buildSiteWhatsAppUrl } from "../lib/applySiteTheme";
 import { WhatsAppIcon } from "./Icons";
+import galleryFeatherMacro from "../assets/images/gallery_feather_macro_1797686300756.jpg";
+import galleryCourtyardAviary from "../assets/images/gallery_courtyard_aviary_1797686301622.jpg";
+import galleryWhiteFanBack from "../assets/images/gallery_white_fan_back_1797686301858.jpg";
+import galleryPiedPerch from "../assets/images/gallery_pied_perch_1797686301313.jpg";
+import galleryCameoCouple from "../assets/images/gallery_cameo_couple_1797686302427.jpg";
+import galleryDawnFlock from "../assets/images/gallery_dawn_flock_1797686302708.jpg";
 
 const GALLERY_ITEMS = [
   {
-    src: "/src/assets/images/hero_peacock_1797658095548.jpg",
-    title: "Golden Hour Train",
-    caption: "Mature Indian Blue cock in full display",
+    src: galleryFeatherMacro,
+    filename: "gallery_feather_macro_1797686300756.jpg",
+    title: "Iridescent Ocelli Detail",
+    caption: "Morning light across mature sapphire and bronze train feathers",
   },
   {
-    src: "/src/assets/images/collection_indian_blue_1797658096058.jpg",
-    title: "Indian Blue Line",
-    caption: "Deep iridescent neck & symmetrical eye spots",
+    src: galleryCourtyardAviary,
+    filename: "gallery_courtyard_aviary_1797686301622.jpg",
+    title: "Main Aviary Courtyard",
+    caption: "Shaded arches, clean stone water basins, and open flight space",
   },
   {
-    src: "/src/assets/images/collection_white_peacock_1797658096375.jpg",
-    title: "Pure White Peafowl",
-    caption: "Pristine snow-white plumage maintained in clean aviaries",
+    src: galleryWhiteFanBack,
+    filename: "gallery_white_fan_back_1797686301858.jpg",
+    title: "Snow-White Plume Fan",
+    caption: "Pure white cock framed against deep emerald sanctuary shrubs",
   },
   {
-    src: "/src/assets/images/collection_spalding_java_1797658096031.jpg",
-    title: "Spalding & Java Green",
-    caption: "Tall upright stance and rich bronze-green sheen",
+    src: galleryPiedPerch,
+    filename: "gallery_pied_perch_1797686301313.jpg",
+    title: "Pied Mutation on Perch",
+    caption: "Striking royal blue and ivory plumage on natural timber roosts",
   },
   {
-    src: "/src/assets/images/collection_breeding_pairs_1797658097226.jpg",
-    title: "Proven Breeding Pairs",
-    caption: "Bonded adult trios and pairs selected for fertility",
+    src: galleryCameoCouple,
+    filename: "gallery_cameo_couple_1797686302427.jpg",
+    title: "Cameo Pair at Dusk",
+    caption: "Rare fawn-bronze bloodline foraging across estate lawns",
   },
   {
-    src: "/src/assets/images/collection_peachicks_eggs_1797658096852.jpg",
-    title: "Peachicks & Hatching Eggs",
-    caption: "Seasonal fertility checks & careful incubation care",
+    src: galleryDawnFlock,
+    filename: "gallery_dawn_flock_1797686302708.jpg",
+    title: "Sanctuary at Sunrise",
+    caption: "Quiet morning mist over our Sangla Hill heritage gardens",
   },
 ];
 
@@ -261,7 +273,33 @@ export function DeliverySection() {
 }
 
 export function GallerySection() {
+  const { displayCollections, siteConfig } = useApp();
   const [failed, setFailed] = useState<Record<string, boolean>>({});
+
+  // Exclude any image URL or filename already rendered in Our Collections or Hero
+  const visibleGalleryItems = useMemo(() => {
+    const usedUrls = new Set<string>();
+    const pushUrl = (raw?: string) => {
+      if (!raw) return;
+      const trimmed = raw.trim().toLowerCase();
+      if (!trimmed) return;
+      usedUrls.add(trimmed);
+      const basename = trimmed.split("?")[0].split("/").pop();
+      if (basename) usedUrls.add(basename);
+    };
+
+    displayCollections.forEach((item) => pushUrl(item.image));
+    pushUrl(siteConfig.branding.heroImageUrl);
+
+    return GALLERY_ITEMS.filter((item) => {
+      const normalizedSrc = item.src.trim().toLowerCase();
+      const normalizedFile = item.filename.trim().toLowerCase();
+      return !usedUrls.has(normalizedSrc) && !usedUrls.has(normalizedFile);
+    });
+  }, [displayCollections, siteConfig.branding.heroImageUrl]);
+
+  if (visibleGalleryItems.length === 0) return null;
+
   return (
     <section
       id="gallery"
@@ -280,7 +318,7 @@ export function GallerySection() {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {GALLERY_ITEMS.map((item) => (
+          {visibleGalleryItems.map((item) => (
             <figure
               key={item.title}
               className="group bg-white border border-neutral-200/80 overflow-hidden"
