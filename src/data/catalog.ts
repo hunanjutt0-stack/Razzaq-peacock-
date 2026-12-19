@@ -28,8 +28,9 @@ export interface MembershipPlan {
 export const FARM_INFO = {
   brandName: "Razzaq Jathool Birds",
   manager: "Hunan Jutt",
-  phone: "+92 3494018422",
-  whatsappNumber: "923494018422",
+  phone: "+92 341 7975790",
+  whatsappNumber: "923417975790",
+  whatsappUrl: "https://wa.me/923417975790?s=t",
   email: "hunanjutt0@gmail.com",
   location: "Sangla Hill, Punjab, Pakistan",
   easypaisaNumber: "03456290018",
@@ -196,6 +197,8 @@ export const STUD_PILLARS = [
   },
 ];
 
-export function buildWhatsAppUrl(message: string): string {
-  return `https://wa.me/${FARM_INFO.whatsappNumber}?text=${encodeURIComponent(message)}`;
+export function buildWhatsAppUrl(message?: string): string {
+  const base = `https://wa.me/${FARM_INFO.whatsappNumber}?s=t`;
+  if (!message || !message.trim()) return base;
+  return `${base}&text=${encodeURIComponent(message)}`;
 }

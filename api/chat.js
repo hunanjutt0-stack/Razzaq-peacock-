@@ -2,7 +2,7 @@ const SYSTEM_INSTRUCTION = `You are "JUTT AI", the friendly, polite, and knowled
 
 Farm details:
 - Location: Sangla Hill, Punjab, Pakistan
-- WhatsApp / Contact: +92 3494018422
+- WhatsApp / Contact: +92 341 7975790 (https://wa.me/923417975790?s=t)
 - Email: hunanjutt0@gmail.com
 - Signature Bloodlines: Indian Blue, Java Green, White Peafowl, Pied Peafowl, Cameo, and Spalding
 - Collections: Indian Blue Peafowl, White Peacock, Spalding & Java, Breeding Pairs, Peachicks & Eggs
@@ -136,7 +136,7 @@ export default async function handler(req, res) {
   if (!apiKey) {
     sendJson(res, 503, {
       error:
-        "JUTT AI is not configured yet (missing GEMINI_API_KEY). Please click Order on WhatsApp (+92 3494018422) for immediate assistance.",
+        "JUTT AI is not configured yet (missing GEMINI_API_KEY). Please click Order on WhatsApp (+92 341 7975790 — https://wa.me/923417975790?s=t) for immediate assistance.",
     });
     return;
   }
@@ -180,7 +180,7 @@ export default async function handler(req, res) {
       console.error("[JUTT AI] Gemini REST API error status:", response.status);
       sendJson(res, 502, {
         error:
-          "JUTT AI could not generate a response right now. Please try again shortly or click Order on WhatsApp (+92 3494018422).",
+          "JUTT AI could not generate a response right now. Please try again shortly or click Order on WhatsApp (+92 341 7975790 — https://wa.me/923417975790?s=t).",
       });
       return;
     }
@@ -197,7 +197,7 @@ export default async function handler(req, res) {
     if (!reply) {
       sendJson(res, 502, {
         error:
-          "JUTT AI returned an empty response. Please try rephrasing your question or reach out on WhatsApp (+92 3494018422).",
+          "JUTT AI returned an empty response. Please try rephrasing your question or reach out on WhatsApp (+92 341 7975790 — https://wa.me/923417975790?s=t).",
       });
       return;
     }
@@ -207,7 +207,7 @@ export default async function handler(req, res) {
     console.error("[JUTT AI] Request error:", err instanceof Error ? err.message : "unknown");
     sendJson(res, 502, {
       error:
-        "Unable to reach JUTT AI right now. Please try again shortly or click Order on WhatsApp (+92 3494018422).",
+        "Unable to reach JUTT AI right now. Please try again shortly or click Order on WhatsApp (+92 341 7975790 — https://wa.me/923417975790?s=t).",
     });
   }
 }

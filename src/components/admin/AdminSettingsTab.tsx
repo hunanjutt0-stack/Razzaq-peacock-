@@ -122,7 +122,7 @@ export function AdminSettingsTab({ settings, adminEmail }: AdminSettingsTabProps
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-700 mb-1">
-              WhatsApp Number (digits only, e.g. 923494018422)
+              WhatsApp Number (digits only, e.g. 923417975790)
             </label>
             <input
               type="text"
