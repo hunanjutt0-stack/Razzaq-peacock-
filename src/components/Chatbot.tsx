@@ -60,7 +60,12 @@ export function Chatbot() {
         body: JSON.stringify({ message: trimmed, history: historyForApi }),
       });
 
-      const data = (await response.json()) as { reply?: string; error?: string };
+      let data: { reply?: string; error?: string } = {};
+      try {
+        data = (await response.json()) as { reply?: string; error?: string };
+      } catch {
+        // Fallback message handled below if response is non-JSON.
+      }
 
       if (!response.ok || !data.reply) {
         setMessages((prev) => [
@@ -70,7 +75,7 @@ export function Chatbot() {
             role: "assistant",
             text:
               data.error ||
-              `Unable to connect right now. Please message us on WhatsApp at ${FARM_INFO.phone}.`,
+              `Unable to connect right now. Please click Order on WhatsApp (${FARM_INFO.phone}) for immediate help.`,
             isError: true,
           },
         ]);
@@ -152,9 +157,12 @@ export function Chatbot() {
             ))}
 
             {isSending && (
-              <div className="flex justify-start">
-                <div className="bg-white border border-neutral-200/80 rounded-2xl px-4 py-2.5 text-xs text-neutral-500">
-                  Typing...
+              <div className="flex justify-start" aria-live="polite">
+                <div className="bg-white border border-neutral-200/80 rounded-2xl px-4 py-3 inline-flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:-0.2s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce [animation-delay:-0.1s]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-neutral-400 animate-bounce" />
+                  <span className="sr-only">JUTT AI is typing...</span>
                 </div>
               </div>
             )}
