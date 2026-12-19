@@ -1,13 +1,14 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
-import { buildWhatsAppUrl } from "../data/catalog";
+import { buildSiteWhatsAppUrl } from "../lib/applySiteTheme";
 import { WhatsAppIcon } from "./Icons";
 
 export function CollectionModal() {
   const {
     user,
     farmSettings,
+    siteConfig,
     playClick,
     selectedCollection,
     setSelectedCollection,
@@ -24,8 +25,9 @@ export function CollectionModal() {
   );
   const unitPricePKR = selectedCollection.pricePKR ?? parsedFallbackPrice;
 
-  const orderUrl = buildWhatsAppUrl(
-    `Hello ${farmSettings.brandName}, I am interested in ${selectedCollection.name} (${selectedCollection.bloodline}). Please share availability and pricing.`,
+  const orderUrl = buildSiteWhatsAppUrl(
+    siteConfig,
+    `Hello ${siteConfig.branding.siteTitle}, I am interested in ${selectedCollection.name} (${selectedCollection.bloodline}). Please share availability and pricing.`,
   );
 
   return (
@@ -153,10 +155,14 @@ export function CollectionModal() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => playClick()}
-                  className="w-full py-2.5 px-4 bg-[#1F9D55] text-white text-sm font-medium rounded-lg hover:bg-[#198246] transition-colors inline-flex items-center justify-center gap-2 min-h-[42px]"
+                  className="w-full py-2.5 px-4 text-white text-sm font-medium hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2 min-h-[42px]"
+                  style={{
+                    backgroundColor: "var(--bg-secondary)",
+                    borderRadius: "var(--btn-radius)",
+                  }}
                 >
                   <WhatsAppIcon className="w-4 h-4" />
-                  Order on WhatsApp
+                  {siteConfig.branding.primaryCtaText}
                 </a>
               </div>
             )}

@@ -6,12 +6,17 @@ import type {
   OrderRecord,
   UserDirectoryRecord,
 } from "../../types/admin";
+import type { SiteConfig } from "../../types/siteConfig";
+import { AdminCommandBox } from "./AdminCommandBox";
 
 interface AdminOverviewTabProps {
   orders: OrderRecord[];
   listings: CatalogListing[];
   bookings: BookingRecord[];
   users: UserDirectoryRecord[];
+  draftConfig: SiteConfig;
+  onApplyCommandDraft: (next: SiteConfig, summary: string) => void;
+  onPublishCommandDirect: (next: SiteConfig, summary: string) => Promise<void>;
   onNavigateTab: (tab: "orders" | "catalog" | "bookings" | "users") => void;
 }
 
@@ -20,6 +25,9 @@ export function AdminOverviewTab({
   listings,
   bookings,
   users,
+  draftConfig,
+  onApplyCommandDraft,
+  onPublishCommandDirect,
   onNavigateTab,
 }: AdminOverviewTabProps) {
   const pendingOrders = orders.filter((o) => o.status === "Pending Verification");
@@ -57,6 +65,13 @@ export function AdminOverviewTab({
           </div>
         ))}
       </div>
+
+      {/* Quick Command Box */}
+      <AdminCommandBox
+        draft={draftConfig}
+        onApplyDraft={onApplyCommandDraft}
+        onPublishDirect={onPublishCommandDirect}
+      />
 
       {/* Recent Orders & Proof Submissions */}
       <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">

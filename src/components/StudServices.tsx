@@ -1,12 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { Calendar, CheckCircle2, Loader2, X } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
-import { buildWhatsAppUrl, STUD_PILLARS } from "../data/catalog";
+import { STUD_PILLARS } from "../data/catalog";
+import { buildSiteWhatsAppUrl } from "../lib/applySiteTheme";
 import { createBookingInFirestore, formatFirestoreError } from "../lib/firestore";
 import { WhatsAppIcon } from "./Icons";
 
 export function StudServices() {
-  const { user, farmSettings, playClick, playSuccess } = useApp();
+  const { user, siteConfig, playClick, playSuccess } = useApp();
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -18,8 +19,9 @@ export function StudServices() {
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
-  const tourUrl = buildWhatsAppUrl(
-    `Hello ${farmSettings.brandName}, I would like to schedule a private farm tour at ${farmSettings.location}.`,
+  const tourUrl = buildSiteWhatsAppUrl(
+    siteConfig,
+    `Hello ${siteConfig.branding.siteTitle}, I would like to schedule a private farm tour at ${siteConfig.branding.locationText}.`,
   );
 
   const openModal = () => {
@@ -70,14 +72,20 @@ export function StudServices() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           <div className="lg:col-span-5" id="farm-tour">
-            <p className="text-xs font-medium text-[#8C6D14] tracking-[0.08em] mb-3">
-              {farmSettings.location}
+            <p
+              className="text-xs font-medium tracking-[0.08em] mb-3"
+              style={{ color: "var(--accent)" }}
+            >
+              {siteConfig.branding.locationText}
             </p>
-            <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0D0D0D] tracking-[0.02em] leading-tight mb-5">
+            <h2
+              className="font-serif text-3xl sm:text-4xl font-semibold tracking-[0.02em] leading-tight mb-5"
+              style={{ color: "var(--text)" }}
+            >
               Heritage Stud Services &amp; Private Tours
             </h2>
-            <p className="text-neutral-600 text-base leading-relaxed mb-8">
-              Every bird at {farmSettings.brandName} is raised in spacious, shaded pens under direct
+            <p className="text-base leading-relaxed mb-8" style={{ color: "var(--text-muted)" }}>
+              Every bird at {siteConfig.branding.siteTitle} is raised in spacious, shaded pens under direct
               breeder supervision. Whether expanding a private estate flock or pairing for show
               quality, we guide every step from selection to safe arrival.
             </p>
@@ -86,7 +94,11 @@ export function StudServices() {
               <button
                 type="button"
                 onClick={openModal}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-[#0D0D0D] text-white text-sm font-medium rounded-lg hover:bg-neutral-800 transition-colors whitespace-nowrap min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 text-white text-sm font-medium hover:opacity-90 transition-opacity whitespace-nowrap min-h-[44px]"
+                style={{
+                  backgroundColor: "var(--bg-primary)",
+                  borderRadius: "var(--btn-radius)",
+                }}
               >
                 <Calendar className="w-4 h-4" />
                 Book Tour / Stud Service
@@ -97,9 +109,10 @@ export function StudServices() {
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => playClick()}
-                className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-neutral-300 bg-white text-[#0D0D0D] text-sm font-medium rounded-lg hover:bg-neutral-50 transition-colors whitespace-nowrap min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 px-5 py-3 border border-neutral-300 bg-white text-[#0D0D0D] text-sm font-medium hover:bg-neutral-50 transition-colors whitespace-nowrap min-h-[44px]"
+                style={{ borderRadius: "var(--btn-radius)" }}
               >
-                <WhatsAppIcon className="w-4 h-4 text-[#1F9D55]" />
+                <WhatsAppIcon className="w-4 h-4" />
                 WhatsApp
               </a>
             </div>

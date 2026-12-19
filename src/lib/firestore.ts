@@ -25,6 +25,11 @@ import type {
   OrderStatus,
   UserDirectoryRecord,
 } from "../types/admin";
+import {
+  DEFAULT_SITE_CONFIG,
+  mergeSiteConfig,
+  type SiteConfig,
+} from "../types/siteConfig";
 
 export function formatFirestoreError(
   err: unknown,
@@ -137,6 +142,26 @@ export function subscribeFarmSettings(
     },
     (err) => {
       console.error("[Firestore] settings/farm listener error:", err);
+      onError?.(err);
+    },
+  );
+}
+
+export function subscribeSiteConfig(
+  onUpdate: (config: SiteConfig) => void,
+  onError?: (err: Error) => void,
+): Unsubscribe {
+  return onSnapshot(
+    doc(db, "config", "site"),
+    (snap) => {
+      if (snap.exists()) {
+        onUpdate(mergeSiteConfig(snap.data()));
+      } else {
+        onUpdate(structuredClone(DEFAULT_SITE_CONFIG));
+      }
+    },
+    (err) => {
+      console.error("[Firestore] config/site listener error:", err);
       onError?.(err);
     },
   );
@@ -601,4 +626,38 @@ export async function updateUserDirectoryMeta(
     targetId: userRecord.uid,
     summary: `Updated role/notes for ${userRecord.email} (role: ${updates.role})`,
   });
+}
+
+export async function saveSiteConfig(
+  config: SiteConfig,
+  adminEmail: string,
+  actionSummary?: string,
+): Promise<SiteConfig> {
+  const sanitized = mergeSiteConfig(config);
+  const { updatedAt: _u, updatedBy: _b, ...persistable } = sanitized;
+  void _u;
+  void _b;
+  await setDoc(doc(db, "config", "site"), {
+    ...persistable,
+    updatedAt: serverTimestamp(),
+    updatedBy: adminEmail.toLowerCase(),
+  });
+  await logAdminAction({
+    adminEmail,
+    action: "SITE_CONFIG_PUBLISH",
+    targetType: "config",
+    targetId: "config/site",
+    summary:
+      actionSummary?.trim() ||
+      `Published live site config (theme: ${sanitized.theme.preset}, accent: ${sanitized.theme.accentColor}, JUTT AI: ${sanitized.juttAi.enabled ? "ON" : "OFF"})`,
+  });
+  return sanitized;
+}
+
+export async function resetSiteConfig(adminEmail: string): Promise<SiteConfig> {
+  return saveSiteConfig(
+    structuredClone(DEFAULT_SITE_CONFIG),
+    adminEmail,
+    "Reset live site config (config/site) back to safe defaults",
+  );
 }

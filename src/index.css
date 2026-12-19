@@ -10,17 +10,32 @@
   --color-emerald-wa: #1f9d55;
 }
 
+:root {
+  --bg-primary: #0d0d0d;
+  --bg-secondary: #1f9d55;
+  --accent: #c9a434;
+  --surface: #f9f9f7;
+  --text: #111111;
+  --text-muted: #525252;
+  --radius: 12px;
+  --btn-radius: 8px;
+  --hero-overlay: 0.52;
+  --font-heading: "Playfair Display", Georgia, serif;
+  --font-body: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
 @layer base {
   html {
-    font-family: var(--font-sans);
-    background-color: var(--color-alabaster);
-    color: #111111;
+    font-family: var(--font-body);
+    background-color: var(--surface);
+    color: var(--text);
     scroll-behavior: smooth;
   }
 
   body {
-    background-color: var(--color-alabaster);
-    color: #111111;
+    font-family: var(--font-body);
+    background-color: var(--surface);
+    color: var(--text);
     overflow-x: hidden;
   }
 
@@ -28,9 +43,17 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-serif);
+    font-family: var(--font-heading);
     text-wrap: balance;
   }
+}
+
+.site-card {
+  border-radius: var(--radius);
+}
+
+.site-btn {
+  border-radius: var(--btn-radius);
 }
 
 .hide-scrollbar::-webkit-scrollbar {

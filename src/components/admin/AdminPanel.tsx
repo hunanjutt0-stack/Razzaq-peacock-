@@ -1,19 +1,30 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft,
+  Bot,
   Calendar,
+  CheckCircle2,
+  Layers,
   LayoutDashboard,
   Loader2,
   Package,
+  Palette,
+  PhoneCall,
   Receipt,
+  Save,
   Settings,
   ShieldAlert,
+  ShieldCheck,
+  Type,
   Users,
 } from "lucide-react";
 import { useApp } from "../../contexts/AppContext";
 import { ADMIN_EMAIL } from "../../lib/firebase";
 import {
   formatFirestoreError,
+  formatTimestamp,
+  resetSiteConfig,
+  saveSiteConfig,
   subscribeAdminLogs,
   subscribeAllBookings,
   subscribeAllOrders,
@@ -27,29 +38,68 @@ import type {
   OrderRecord,
   UserDirectoryRecord,
 } from "../../types/admin";
+import { mergeSiteConfig, type SiteConfig } from "../../types/siteConfig";
 import { AdminOverviewTab } from "./AdminOverviewTab";
 import { AdminOrdersTab } from "./AdminOrdersTab";
 import { AdminCatalogTab } from "./AdminCatalogTab";
 import { AdminBookingsTab } from "./AdminBookingsTab";
 import { AdminSettingsTab } from "./AdminSettingsTab";
 import { AdminUsersLogsTab } from "./AdminUsersLogsTab";
+import { AdminThemeTab } from "./AdminThemeTab";
+import { AdminBrandingTab } from "./AdminBrandingTab";
+import { AdminContactTab } from "./AdminContactTab";
+import { AdminSectionsTab } from "./AdminSectionsTab";
+import { AdminJuttAiTab } from "./AdminJuttAiTab";
+import { AdminBackupTab } from "./AdminBackupTab";
 
-type AdminTab = "overview" | "orders" | "catalog" | "bookings" | "settings" | "users";
+type AdminTab =
+  | "overview"
+  | "theme"
+  | "branding"
+  | "contact"
+  | "sections"
+  | "juttAi"
+  | "backup"
+  | "orders"
+  | "catalog"
+  | "bookings"
+  | "settings"
+  | "users";
 
-const TABS: { id: AdminTab; label: string; icon: typeof LayoutDashboard }[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard },
-  { id: "orders", label: "Orders & EasyPaisa", icon: Receipt },
-  { id: "catalog", label: "Catalog", icon: Package },
-  { id: "bookings", label: "Bookings", icon: Calendar },
-  { id: "settings", label: "Settings", icon: Settings },
-  { id: "users", label: "Users & Logs", icon: Users },
+interface TabDef {
+  id: AdminTab;
+  label: string;
+  icon: typeof LayoutDashboard;
+  group: "Control Center" | "Store Operations";
+}
+
+const TABS: TabDef[] = [
+  { id: "overview", label: "Overview & Command", icon: LayoutDashboard, group: "Control Center" },
+  { id: "theme", label: "Theme & Style", icon: Palette, group: "Control Center" },
+  { id: "branding", label: "Branding & SEO", icon: Type, group: "Control Center" },
+  { id: "contact", label: "WhatsApp & Contact", icon: PhoneCall, group: "Control Center" },
+  { id: "sections", label: "Sections", icon: Layers, group: "Control Center" },
+  { id: "juttAi", label: "JUTT AI", icon: Bot, group: "Control Center" },
+  { id: "backup", label: "Backup & Safety", icon: ShieldCheck, group: "Control Center" },
+  { id: "orders", label: "Orders & EasyPaisa", icon: Receipt, group: "Store Operations" },
+  { id: "catalog", label: "Birds / Collections", icon: Package, group: "Store Operations" },
+  { id: "bookings", label: "Bookings", icon: Calendar, group: "Store Operations" },
+  { id: "settings", label: "Farm & Pricing", icon: Settings, group: "Store Operations" },
+  { id: "users", label: "Users & Logs", icon: Users, group: "Store Operations" },
 ];
+
+function serializeConfig(cfg: SiteConfig): string {
+  const { updatedAt: _u, updatedBy: _b, ...rest } = mergeSiteConfig(cfg);
+  void _u;
+  void _b;
+  return JSON.stringify(rest);
+}
 
 /**
  * Only mounts Firestore admin listeners when strict admin authorization passes.
  */
 function AuthorizedAdminWorkspace() {
-  const { user, navigateTo, farmSettings, catalogListings } = useApp();
+  const { user, navigateTo, farmSettings, siteConfig, catalogListings } = useApp();
   const [activeTab, setActiveTab] = useState<AdminTab>("overview");
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
@@ -57,6 +107,27 @@ function AuthorizedAdminWorkspace() {
   const [logs, setLogs] = useState<AdminLogRecord[]>([]);
   const [listingsItems, setListingsItems] = useState<CatalogListing[]>([]);
   const [listenerErrors, setListenerErrors] = useState<Record<string, string>>({});
+
+  // Site Control Center draft state synced from live Firestore config/site
+  const [draftConfig, setDraftConfig] = useState<SiteConfig>(() => structuredClone(siteConfig));
+  const [baselineJson, setBaselineJson] = useState<string>(() => serializeConfig(siteConfig));
+  const [isSavingConfig, setIsSavingConfig] = useState(false);
+  const [configNotice, setConfigNotice] = useState<{ type: "ok" | "err"; text: string } | null>(
+    null,
+  );
+
+  const isDirty = useMemo(
+    () => serializeConfig(draftConfig) !== baselineJson,
+    [draftConfig, baselineJson],
+  );
+
+  useEffect(() => {
+    const incomingJson = serializeConfig(siteConfig);
+    if (!isDirty && incomingJson !== baselineJson) {
+      setDraftConfig(structuredClone(siteConfig));
+      setBaselineJson(incomingJson);
+    }
+  }, [siteConfig, isDirty, baselineJson]);
 
   useEffect(() => {
     const recordError = (source: string) => (err: Error) => {
@@ -122,6 +193,65 @@ function AuthorizedAdminWorkspace() {
 
   const adminEmail = user?.email || ADMIN_EMAIL;
 
+  const publishConfig = async (cfg: SiteConfig, summary?: string) => {
+    setIsSavingConfig(true);
+    setConfigNotice(null);
+    try {
+      const saved = await saveSiteConfig(cfg, adminEmail, summary);
+      setDraftConfig(structuredClone(saved));
+      setBaselineJson(serializeConfig(saved));
+      setConfigNotice({
+        type: "ok",
+        text: "Published live to Firestore (config/site). All visitors now see these updates.",
+      });
+    } catch (err) {
+      setConfigNotice({
+        type: "err",
+        text: formatFirestoreError(
+          err,
+          "Could not publish config/site. Verify Firestore rules allow admin writes on /config/site.",
+        ),
+      });
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  const handleResetDefaults = async () => {
+    setIsSavingConfig(true);
+    setConfigNotice(null);
+    try {
+      const saved = await resetSiteConfig(adminEmail);
+      setDraftConfig(structuredClone(saved));
+      setBaselineJson(serializeConfig(saved));
+      setConfigNotice({
+        type: "ok",
+        text: "Site Control Center reset to safe defaults and published live.",
+      });
+    } catch (err) {
+      setConfigNotice({
+        type: "err",
+        text: formatFirestoreError(err, "Could not reset config/site."),
+      });
+    } finally {
+      setIsSavingConfig(false);
+    }
+  };
+
+  const handleApplyDraftNote = (next: SiteConfig, summary: string) => {
+    setDraftConfig(next);
+    setConfigNotice({
+      type: "ok",
+      text: `Loaded into draft: ${summary} Click "Save & Publish" to push live.`,
+    });
+  };
+
+  const controlTabs = TABS.filter((t) => t.group === "Control Center");
+  const opsTabs = TABS.filter((t) => t.group === "Store Operations");
+  const lastSavedAt = siteConfig.updatedAt
+    ? formatTimestamp(siteConfig.updatedAt)
+    : undefined;
+
   return (
     <div className="min-h-screen bg-[#F5F5F2] flex flex-col lg:flex-row">
       {/* Sidebar */}
@@ -129,9 +259,9 @@ function AuthorizedAdminWorkspace() {
         <div className="px-6 py-5 border-b border-neutral-800 flex items-center justify-between lg:block">
           <div>
             <p className="font-serif text-lg font-bold tracking-[0.06em]">
-              {farmSettings.brandName}
+              {siteConfig.branding.siteTitle}
             </p>
-            <p className="text-xs text-[#D4AF37] mt-0.5">Owner Admin Console</p>
+            <p className="text-xs text-[#D4AF37] mt-0.5">Site Control Center</p>
           </div>
           <button
             type="button"
@@ -143,7 +273,10 @@ function AuthorizedAdminWorkspace() {
         </div>
 
         <nav className="flex lg:flex-col overflow-x-auto lg:overflow-visible px-3 py-3 gap-1 border-b lg:border-b-0 border-neutral-800 hide-scrollbar">
-          {TABS.map((tab) => {
+          <p className="hidden lg:block px-3 pt-1 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">
+            Control Center
+          </p>
+          {controlTabs.map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
             return (
@@ -151,7 +284,30 @@ function AuthorizedAdminWorkspace() {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-left ${
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-left ${
+                  active
+                    ? "bg-white text-[#0D0D0D]"
+                    : "text-neutral-400 hover:text-white hover:bg-neutral-900"
+                }`}
+              >
+                <Icon className="w-4 h-4 shrink-0" />
+                {tab.label}
+              </button>
+            );
+          })}
+
+          <p className="hidden lg:block px-3 pt-4 pb-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-neutral-500">
+            Store Operations
+          </p>
+          {opsTabs.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-3 px-3.5 py-2 rounded-lg text-sm font-medium transition-colors whitespace-nowrap shrink-0 text-left ${
                   active
                     ? "bg-white text-[#0D0D0D]"
                     : "text-neutral-400 hover:text-white hover:bg-neutral-900"
@@ -178,16 +334,72 @@ function AuthorizedAdminWorkspace() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 min-w-0 p-5 sm:p-8 lg:p-10">
+      <main className="flex-1 min-w-0 p-5 sm:p-8 lg:p-10 pb-24">
         <div className="max-w-6xl mx-auto space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-neutral-200 pb-4">
             <div>
-              <p className="text-xs text-neutral-500">Admin Console</p>
+              <p className="text-xs text-neutral-500">
+                {TABS.find((t) => t.id === activeTab)?.group}
+              </p>
               <h1 className="font-serif text-2xl sm:text-3xl font-semibold text-[#0D0D0D]">
                 {TABS.find((t) => t.id === activeTab)?.label}
               </h1>
             </div>
+
+            {isDirty && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraftConfig(structuredClone(siteConfig));
+                    setBaselineJson(serializeConfig(siteConfig));
+                    setConfigNotice(null);
+                  }}
+                  className="px-3.5 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+                >
+                  Discard
+                </button>
+                <button
+                  type="button"
+                  disabled={isSavingConfig}
+                  onClick={() => void publishConfig(draftConfig)}
+                  className="px-4 py-2 rounded-lg bg-[#1F9D55] text-white text-xs font-semibold hover:bg-[#198246] disabled:opacity-60 inline-flex items-center gap-1.5"
+                >
+                  {isSavingConfig ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Save className="w-3.5 h-3.5" />
+                  )}
+                  Save &amp; Publish
+                </button>
+              </div>
+            )}
           </div>
+
+          {configNotice && (
+            <div
+              role="status"
+              className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+                configNotice.type === "ok"
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-900"
+                  : "bg-red-50 border-red-200 text-red-800"
+              }`}
+            >
+              <span className="inline-flex items-center gap-2">
+                {configNotice.type === "ok" && (
+                  <CheckCircle2 className="w-4 h-4 text-[#1F9D55] shrink-0" />
+                )}
+                {configNotice.text}
+              </span>
+              <button
+                type="button"
+                onClick={() => setConfigNotice(null)}
+                className="font-medium underline shrink-0"
+              >
+                Dismiss
+              </button>
+            </div>
+          )}
 
           {Object.keys(listenerErrors).length > 0 && (
             <div
@@ -220,7 +432,36 @@ function AuthorizedAdminWorkspace() {
               listings={[...catalogListings, ...listingsItems]}
               bookings={bookings}
               users={users}
+              draftConfig={draftConfig}
+              onApplyCommandDraft={handleApplyDraftNote}
+              onPublishCommandDirect={publishConfig}
               onNavigateTab={(tab) => setActiveTab(tab)}
+            />
+          )}
+          {activeTab === "theme" && (
+            <AdminThemeTab draft={draftConfig} onChange={setDraftConfig} />
+          )}
+          {activeTab === "branding" && (
+            <AdminBrandingTab draft={draftConfig} onChange={setDraftConfig} />
+          )}
+          {activeTab === "contact" && (
+            <AdminContactTab draft={draftConfig} onChange={setDraftConfig} />
+          )}
+          {activeTab === "sections" && (
+            <AdminSectionsTab draft={draftConfig} onChange={setDraftConfig} />
+          )}
+          {activeTab === "juttAi" && (
+            <AdminJuttAiTab draft={draftConfig} onChange={setDraftConfig} />
+          )}
+          {activeTab === "backup" && (
+            <AdminBackupTab
+              draft={draftConfig}
+              isDirty={isDirty}
+              isSaving={isSavingConfig}
+              lastSavedAt={lastSavedAt}
+              onPublish={() => publishConfig(draftConfig)}
+              onApplyImported={handleApplyDraftNote}
+              onResetDefaults={handleResetDefaults}
             />
           )}
           {activeTab === "orders" && <AdminOrdersTab orders={orders} adminEmail={adminEmail} />}
@@ -242,6 +483,41 @@ function AuthorizedAdminWorkspace() {
           )}
         </div>
       </main>
+
+      {/* Sticky Unsaved Changes Bar */}
+      {isDirty && (
+        <div className="fixed bottom-4 left-4 right-4 lg:left-72 z-40 max-w-2xl mx-auto bg-[#0D0D0D] text-white border border-neutral-700 rounded-xl shadow-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs sm:text-sm font-medium">
+            You have unsaved Site Control Center changes.
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setDraftConfig(structuredClone(siteConfig));
+                setBaselineJson(serializeConfig(siteConfig));
+                setConfigNotice(null);
+              }}
+              className="px-3 py-1.5 rounded-lg border border-neutral-600 text-xs font-medium text-neutral-200 hover:bg-neutral-800"
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              disabled={isSavingConfig}
+              onClick={() => void publishConfig(draftConfig)}
+              className="px-4 py-1.5 rounded-lg bg-[#D4AF37] text-[#0D0D0D] text-xs font-semibold hover:bg-[#c59f2a] disabled:opacity-60 inline-flex items-center gap-1.5"
+            >
+              {isSavingConfig ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Save className="w-3.5 h-3.5" />
+              )}
+              Save &amp; Publish
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

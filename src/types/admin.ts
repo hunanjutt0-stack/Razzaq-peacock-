@@ -111,7 +111,7 @@ export type CatalogCollectionName = "collections" | "listings";
 export interface AdminLogRecord {
   id: string;
   action: string;
-  targetType: "order" | "collection" | "listing" | "booking" | "settings" | "user";
+  targetType: "order" | "collection" | "listing" | "booking" | "settings" | "user" | "config";
   targetId: string;
   summary: string;
   adminEmail: string;

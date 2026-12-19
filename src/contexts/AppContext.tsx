@@ -16,11 +16,14 @@ import {
   DEFAULT_FARM_SETTINGS,
   subscribeFarmSettings,
   subscribePublicCollections,
+  subscribeSiteConfig,
   subscribeUserOrders,
   syncUserProfileToFirestore,
 } from "../lib/firestore";
+import { applySiteThemeToDom } from "../lib/applySiteTheme";
 import { COLLECTIONS, type CollectionItem } from "../data/catalog";
 import type { CatalogListing, FarmSettings, OrderRecord } from "../types/admin";
+import { DEFAULT_SITE_CONFIG, type SiteConfig } from "../types/siteConfig";
 
 export interface UserProfile {
   uid: string;
@@ -56,6 +59,7 @@ interface AppContextValue {
   route: "/" | "/admin";
   navigateTo: (path: "/" | "/admin") => void;
   farmSettings: FarmSettings;
+  siteConfig: SiteConfig;
   catalogListings: CatalogListing[];
   displayCollections: CollectionItem[];
   userOrders: OrderRecord[];
@@ -216,6 +220,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [route, setRoute] = useState<"/" | "/admin">(readCurrentRoute);
 
   const [farmSettings, setFarmSettings] = useState<FarmSettings>(DEFAULT_FARM_SETTINGS);
+  const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => structuredClone(DEFAULT_SITE_CONFIG));
   const [catalogListings, setCatalogListings] = useState<CatalogListing[]>([]);
   const [userOrders, setUserOrders] = useState<OrderRecord[]>([]);
 
@@ -253,15 +258,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
-  // Subscribe to public settings/farm and public collections
+  // Subscribe to public settings/farm, config/site, and public collections
   useEffect(() => {
     const unsubSettings = subscribeFarmSettings(setFarmSettings);
+    const unsubSiteConfig = subscribeSiteConfig(setSiteConfig);
     const unsubCatalog = subscribePublicCollections(setCatalogListings);
     return () => {
       unsubSettings();
+      unsubSiteConfig();
       unsubCatalog();
     };
   }, []);
+
+  // Apply live theme CSS custom properties, Google fonts, and SEO metadata
+  useEffect(() => {
+    applySiteThemeToDom(siteConfig);
+  }, [siteConfig]);
 
   // Sync Firebase Auth state and complete any pending redirect sign-in.
   useEffect(() => {
@@ -503,6 +515,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         route,
         navigateTo,
         farmSettings,
+        siteConfig,
         catalogListings,
         displayCollections,
         userOrders,

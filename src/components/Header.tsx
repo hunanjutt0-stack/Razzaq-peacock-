@@ -11,7 +11,6 @@ import {
   X,
 } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
-import { FARM_INFO } from "../data/catalog";
 import { VerifiedBadgeIcon } from "./Icons";
 
 const NAV_LINKS = [
@@ -34,6 +33,7 @@ export function Header() {
     setLogoutModalOpen,
     setVerifiedModalOpen,
     setProfileModalOpen,
+    siteConfig,
   } = useApp();
 
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -82,23 +82,27 @@ export function Header() {
               playClick();
               navigateTo("/");
             }}
-            className="font-serif text-lg sm:text-xl md:text-2xl font-bold tracking-[0.06em] text-[#0D0D0D] whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity"
+            className="font-serif text-lg sm:text-xl md:text-2xl font-bold tracking-[0.06em] whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity"
+            style={{ color: "var(--text)" }}
           >
-            {FARM_INFO.brandName}
+            {siteConfig.branding.siteTitle}
           </a>
 
-          <button
-            type="button"
-            onClick={() => {
-              playClick();
-              setVerifiedModalOpen(true);
-            }}
-            className="shrink-0 p-1 rounded-full hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A434]"
-            title="Verified Business"
-            aria-label="Verify Razzaq Jathool Birds authenticity"
-          >
-            <VerifiedBadgeIcon className="w-4 h-4 sm:w-5 sm:h-5" />
-          </button>
+          {siteConfig.branding.verifiedBadge && (
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                setVerifiedModalOpen(true);
+              }}
+              className="shrink-0 p-1 rounded-full hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2"
+              style={{ ["--tw-ring-color" as string]: "var(--accent)" }}
+              title="Verified Business"
+              aria-label={`Verify ${siteConfig.branding.siteTitle} authenticity`}
+            >
+              <VerifiedBadgeIcon className="w-4 h-4 sm:w-5 sm:h-5" />
+            </button>
+          )}
         </div>
 
         {/* Zone 2: Primary Navigation Links (+ Admin strictly for verified owner) */}
@@ -266,7 +270,11 @@ export function Header() {
                 playClick();
                 setAuthModalOpen(true);
               }}
-              className="px-4 py-2.5 bg-[#0D0D0D] text-white text-xs sm:text-sm font-medium tracking-wide rounded-lg hover:bg-neutral-800 transition-colors whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A434]"
+              className="px-4 py-2.5 text-white text-xs sm:text-sm font-medium tracking-wide hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2"
+              style={{
+                backgroundColor: "var(--bg-primary)",
+                borderRadius: "var(--btn-radius)",
+              }}
             >
               Login / Sign Up
             </button>

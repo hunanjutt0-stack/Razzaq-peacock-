@@ -15,13 +15,13 @@ export function Pricing() {
   };
 
   return (
-    <section id="pricing" className="py-16 md:py-24 bg-white">
+    <section id="pricing" className="py-16 md:py-24 bg-white" style={{ color: "var(--text)" }}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-14">
-          <h2 className="font-serif text-3xl sm:text-4xl font-semibold text-[#0D0D0D] tracking-[0.02em]">
+          <h2 className="font-serif text-3xl sm:text-4xl font-semibold tracking-[0.02em]">
             VIP Memberships
           </h2>
-          <p className="text-neutral-600 text-base mt-3 leading-relaxed">
+          <p className="text-base mt-3 leading-relaxed" style={{ color: "var(--text-muted)" }}>
             Upgrade to our membership plans for an ad-free browsing experience, member recognition,
             and early access to seasonal hatchlings.
           </p>
@@ -36,27 +36,33 @@ export function Pricing() {
             return (
               <div
                 key={plan.id}
-                className={`rounded-2xl p-8 sm:p-10 flex flex-col border transition-shadow duration-200 ${
-                  plan.featured
-                    ? "bg-[#0D0D0D] text-white border-[#C9A434]"
-                    : "bg-[#F9F9F7] text-[#0D0D0D] border-neutral-200 hover:shadow-md"
+                className={`p-8 sm:p-10 flex flex-col border transition-shadow duration-200 ${
+                  plan.featured ? "text-white" : "border-neutral-200 hover:shadow-md"
                 }`}
+                style={{
+                  borderRadius: "var(--radius)",
+                  ...(plan.featured
+                    ? { backgroundColor: "var(--bg-primary)", borderColor: "var(--accent)" }
+                    : { backgroundColor: "var(--surface)", color: "var(--text)" }),
+                }}
               >
                 <div className="mb-7">
                   {plan.kicker ? (
-                    <p className="text-xs font-semibold text-[#E5C96E] tracking-[0.08em] mb-2">
+                    <p
+                      className="text-xs font-semibold tracking-[0.08em] mb-2"
+                      style={{ color: "var(--accent)" }}
+                    >
                       {plan.kicker}
                     </p>
                   ) : (
-                    <p className="text-xs font-medium text-neutral-500 tracking-[0.08em] mb-2">
+                    <p className="text-xs font-medium tracking-[0.08em] mb-2" style={{ color: "var(--text-muted)" }}>
                       Flexible Plan
                     </p>
                   )}
 
                   <h3
-                    className={`font-serif text-2xl font-semibold ${
-                      plan.featured ? "text-[#E5C96E]" : "text-[#0D0D0D]"
-                    }`}
+                    className="font-serif text-2xl font-semibold"
+                    style={{ color: plan.featured ? "var(--accent)" : "var(--text)" }}
                   >
                     {plan.name}
                   </h3>
@@ -75,32 +81,32 @@ export function Pricing() {
                   </div>
                 </div>
 
-              <ul className="space-y-3.5 mb-9 flex-1">
-                {plan.features.map((feature) => (
-                  <li
-                    key={feature}
-                    className={`flex items-start gap-3 text-sm leading-relaxed ${
-                      plan.featured ? "text-neutral-200" : "text-neutral-700"
-                    }`}
-                  >
-                    <CheckCircle2
-                      className={`w-4 h-4 shrink-0 mt-0.5 ${
-                        plan.featured ? "text-[#D4AF37]" : "text-[#1F9D55]"
+                <ul className="space-y-3.5 mb-9 flex-1">
+                  {plan.features.map((feature) => (
+                    <li
+                      key={feature}
+                      className={`flex items-start gap-3 text-sm leading-relaxed ${
+                        plan.featured ? "text-neutral-200" : "text-neutral-700"
                       }`}
-                    />
-                    <span>{feature}</span>
-                  </li>
-                ))}
-              </ul>
+                    >
+                      <CheckCircle2
+                        className="w-4 h-4 shrink-0 mt-0.5"
+                        style={{ color: plan.featured ? "var(--accent)" : "var(--bg-secondary)" }}
+                      />
+                      <span>{feature}</span>
+                    </li>
+                  ))}
+                </ul>
 
                 <button
                   type="button"
                   onClick={() => handleSelectPlan(plan.id)}
-                  className={`w-full py-3 px-5 rounded-lg text-sm font-semibold tracking-wide transition-colors min-h-[44px] whitespace-nowrap ${
-                    plan.featured
-                      ? "bg-[#D4AF37] text-[#0D0D0D] hover:bg-[#c59f2a]"
-                      : "bg-[#0D0D0D] text-white hover:bg-neutral-800"
-                  }`}
+                  className="w-full py-3 px-5 text-sm font-semibold tracking-wide hover:opacity-90 transition-opacity min-h-[44px] whitespace-nowrap"
+                  style={{
+                    borderRadius: "var(--btn-radius)",
+                    backgroundColor: plan.featured ? "var(--accent)" : "var(--bg-primary)",
+                    color: plan.featured ? "#0D0D0D" : "#FFFFFF",
+                  }}
                 >
                   Upgrade Now
                 </button>
