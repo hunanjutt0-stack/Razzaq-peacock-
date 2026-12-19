@@ -462,13 +462,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       itemType: "bird" | "membership";
       totalPKR: number;
     }): Promise<OrderRecord> => {
-      if (!user) {
+      const activeAuthUser = auth.currentUser;
+      if (!user || !activeAuthUser?.uid) {
         throw new Error("Please log in before submitting an EasyPaisa payment verification.");
       }
       return createOrderInFirestore({
-        userId: user.uid,
+        userId: activeAuthUser.uid,
         customerName: user.name,
-        customerEmail: user.email,
+        customerEmail: activeAuthUser.email || user.email,
         phone: input.phone,
         itemName: input.itemName,
         itemType: input.itemType,

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Calendar, CheckCircle2, Loader2, X } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
 import { buildWhatsAppUrl, STUD_PILLARS } from "../data/catalog";
-import { createBookingInFirestore } from "../lib/firestore";
+import { createBookingInFirestore, formatFirestoreError } from "../lib/firestore";
 import { WhatsAppIcon } from "./Icons";
 
 export function StudServices() {
@@ -55,7 +55,7 @@ export function StudServices() {
     } catch (err) {
       console.error("[StudServices] booking error:", err);
       setError(
-        err instanceof Error ? err.message : "Could not submit your booking request. Please try again.",
+        formatFirestoreError(err, "Could not submit your booking request. Please try again."),
       );
     } finally {
       setIsSubmitting(false);

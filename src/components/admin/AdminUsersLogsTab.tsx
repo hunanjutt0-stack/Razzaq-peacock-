@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { formatTimestamp, updateUserDirectoryMeta } from "../../lib/firestore";
+import { formatFirestoreError, formatTimestamp, updateUserDirectoryMeta } from "../../lib/firestore";
 import type { AdminLogRecord, UserDirectoryRecord } from "../../types/admin";
 
 interface AdminUsersLogsTabProps {
@@ -31,9 +31,10 @@ export function AdminUsersLogsTab({ users, logs, adminEmail }: AdminUsersLogsTab
       await updateUserDirectoryMeta(u, draft, adminEmail);
       setFeedback({ type: "ok", text: `Updated role/notes for ${u.email}.` });
     } catch (err) {
+      console.error("[AdminUsersLogsTab] update error:", err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to update user metadata.",
+        text: formatFirestoreError(err, "Failed to update user metadata."),
       });
     } finally {
       setBusyId(null);

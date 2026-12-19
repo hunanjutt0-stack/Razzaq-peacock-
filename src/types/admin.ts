@@ -106,10 +106,12 @@ export interface UserDirectoryRecord {
   lastLoginAtMs?: number;
 }
 
+export type CatalogCollectionName = "collections" | "listings";
+
 export interface AdminLogRecord {
   id: string;
   action: string;
-  targetType: "order" | "collection" | "booking" | "settings" | "user";
+  targetType: "order" | "collection" | "listing" | "booking" | "settings" | "user";
   targetId: string;
   summary: string;
   adminEmail: string;

@@ -12,18 +12,33 @@ import {
   where,
   type Unsubscribe,
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
 import { COLLECTIONS, FARM_INFO } from "../data/catalog";
 import type {
   AdminLogRecord,
   BookingRecord,
   BookingStatus,
+  CatalogCollectionName,
   CatalogListing,
   FarmSettings,
   OrderRecord,
   OrderStatus,
   UserDirectoryRecord,
 } from "../types/admin";
+
+export function formatFirestoreError(
+  err: unknown,
+  fallback = "A Firestore error occurred. Please try again.",
+): string {
+  if (typeof err === "object" && err !== null) {
+    const code = "code" in err && typeof err.code === "string" ? err.code : "";
+    const message = "message" in err && typeof err.message === "string" ? err.message : "";
+    if (code && message) return `[${code}] ${message}`;
+    if (message) return message;
+    if (code) return `[${code}] ${fallback}`;
+  }
+  return fallback;
+}
 
 export const DEFAULT_FARM_SETTINGS: FarmSettings = {
   brandName: FARM_INFO.brandName,
@@ -130,9 +145,10 @@ export function subscribeFarmSettings(
 export function subscribePublicCollections(
   onUpdate: (items: CatalogListing[]) => void,
   onError?: (err: Error) => void,
+  collectionName: CatalogCollectionName = "collections",
 ): Unsubscribe {
   return onSnapshot(
-    collection(db, "collections"),
+    collection(db, collectionName),
     (snap) => {
       const items: CatalogListing[] = snap.docs.map((d) => ({
         id: d.id,
@@ -142,7 +158,7 @@ export function subscribePublicCollections(
       onUpdate(items);
     },
     (err) => {
-      console.error("[Firestore] collections listener error:", err);
+      console.error(`[Firestore] ${collectionName} listener error:`, err);
       onError?.(err);
     },
   );
@@ -200,7 +216,7 @@ export async function syncUserProfileToFirestore(profile: {
 }
 
 export async function createOrderInFirestore(input: {
-  userId: string;
+  userId?: string;
   customerName: string;
   customerEmail: string;
   phone: string;
@@ -211,13 +227,18 @@ export async function createOrderInFirestore(input: {
   easypaisaTrxId: string;
   proofImageUrl?: string;
 }): Promise<OrderRecord> {
+  const authUid = auth.currentUser?.uid;
+  if (!authUid) {
+    throw new Error("You must be signed in with Firebase Auth to place an order.");
+  }
+
   const orderNumber = `RJB-${Date.now().toString().slice(-6)}`;
   const nowMs = Date.now();
   const payload = {
     orderNumber,
-    userId: input.userId,
+    userId: authUid,
     customerName: input.customerName.trim(),
-    customerEmail: input.customerEmail.trim().toLowerCase(),
+    customerEmail: (input.customerEmail || auth.currentUser?.email || "").trim().toLowerCase(),
     phone: input.phone.trim(),
     itemName: input.itemName.trim(),
     itemType: input.itemType,
@@ -246,8 +267,9 @@ export async function createBookingInFirestore(input: {
   slotNotes: string;
 }): Promise<BookingRecord> {
   const nowMs = Date.now();
+  const resolvedUserId = auth.currentUser?.uid || "guest";
   const payload = {
-    userId: input.userId || "guest",
+    userId: resolvedUserId,
     customerName: input.customerName.trim(),
     customerEmail: input.customerEmail.trim().toLowerCase(),
     phone: input.phone.trim(),
@@ -391,23 +413,36 @@ export async function saveCatalogListing(
   listing: Omit<CatalogListing, "id" | "createdAt" | "updatedAt">,
   existingId: string | null,
   adminEmail: string,
+  options?: {
+    collectionName?: CatalogCollectionName;
+    previousPricePKR?: number;
+  },
 ): Promise<string> {
+  const collectionName: CatalogCollectionName = options?.collectionName || "collections";
+  const targetType: AdminLogRecord["targetType"] =
+    collectionName === "listings" ? "listing" : "collection";
+
   if (existingId) {
-    await updateDoc(doc(db, "collections", existingId), {
+    await updateDoc(doc(db, collectionName, existingId), {
       ...listing,
       updatedAt: serverTimestamp(),
     });
+    const priceChanged =
+      typeof options?.previousPricePKR === "number" &&
+      options.previousPricePKR !== listing.pricePKR;
     await logAdminAction({
       adminEmail,
-      action: "CATALOG_UPDATE",
-      targetType: "collection",
-      targetId: existingId,
-      summary: `Updated listing "${listing.name}" (PKR ${listing.pricePKR.toLocaleString()}, stock ${listing.stockQty})`,
+      action: priceChanged ? "PRICE_CHANGE" : "CATALOG_UPDATE",
+      targetType,
+      targetId: `${collectionName}/${existingId}`,
+      summary: priceChanged
+        ? `Changed price of "${listing.name}" (${collectionName}) from PKR ${options!.previousPricePKR!.toLocaleString()} to PKR ${listing.pricePKR.toLocaleString()}`
+        : `Updated ${collectionName} item "${listing.name}" (PKR ${listing.pricePKR.toLocaleString()}, stock ${listing.stockQty})`,
     });
     return existingId;
   }
 
-  const ref = await addDoc(collection(db, "collections"), {
+  const ref = await addDoc(collection(db, collectionName), {
     ...listing,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -415,9 +450,9 @@ export async function saveCatalogListing(
   await logAdminAction({
     adminEmail,
     action: "CATALOG_CREATE",
-    targetType: "collection",
-    targetId: ref.id,
-    summary: `Added new listing "${listing.name}" (PKR ${listing.pricePKR.toLocaleString()})`,
+    targetType,
+    targetId: `${collectionName}/${ref.id}`,
+    summary: `Added new ${collectionName} item "${listing.name}" (PKR ${listing.pricePKR.toLocaleString()})`,
   });
   return ref.id;
 }
@@ -425,41 +460,52 @@ export async function saveCatalogListing(
 export async function toggleListingStock(
   item: CatalogListing,
   adminEmail: string,
+  collectionName: CatalogCollectionName = "collections",
 ): Promise<void> {
   const nextInStock = !item.inStock;
-  await updateDoc(doc(db, "collections", item.id), {
+  const targetType: AdminLogRecord["targetType"] =
+    collectionName === "listings" ? "listing" : "collection";
+  await updateDoc(doc(db, collectionName, item.id), {
     inStock: nextInStock,
     updatedAt: serverTimestamp(),
   });
   await logAdminAction({
     adminEmail,
     action: "CATALOG_STOCK_TOGGLE",
-    targetType: "collection",
-    targetId: item.id,
-    summary: `Marked "${item.name}" as ${nextInStock ? "In Stock" : "Sold Out"}`,
+    targetType,
+    targetId: `${collectionName}/${item.id}`,
+    summary: `Marked "${item.name}" (${collectionName}) as ${nextInStock ? "In Stock" : "Sold Out"}`,
   });
 }
 
 export async function deleteCatalogListing(
   item: CatalogListing,
   adminEmail: string,
+  collectionName: CatalogCollectionName = "collections",
 ): Promise<void> {
-  await deleteDoc(doc(db, "collections", item.id));
+  const targetType: AdminLogRecord["targetType"] =
+    collectionName === "listings" ? "listing" : "collection";
+  await deleteDoc(doc(db, collectionName, item.id));
   await logAdminAction({
     adminEmail,
     action: "CATALOG_DELETE",
-    targetType: "collection",
-    targetId: item.id,
-    summary: `Deleted listing "${item.name}"`,
+    targetType,
+    targetId: `${collectionName}/${item.id}`,
+    summary: `Deleted "${item.name}" from ${collectionName}`,
   });
 }
 
-export async function seedDefaultCatalog(adminEmail: string): Promise<number> {
+export async function seedDefaultCatalog(
+  adminEmail: string,
+  collectionName: CatalogCollectionName = "collections",
+): Promise<number> {
+  const targetType: AdminLogRecord["targetType"] =
+    collectionName === "listings" ? "listing" : "collection";
   let count = 0;
   for (const item of COLLECTIONS) {
     const basePriceMatch = item.priceRange.replace(/,/g, "").match(/\d+/);
     const pricePKR = basePriceMatch ? Number(basePriceMatch[0]) : 25000;
-    await setDoc(doc(db, "collections", item.id), {
+    await setDoc(doc(db, collectionName, item.id), {
       name: item.name,
       category: item.category === "breeding" ? "Breeding & Eggs" : "Peafowl",
       bloodline: item.bloodline,
@@ -481,9 +527,9 @@ export async function seedDefaultCatalog(adminEmail: string): Promise<number> {
   await logAdminAction({
     adminEmail,
     action: "CATALOG_SEED",
-    targetType: "collection",
-    targetId: "default-pack",
-    summary: `Seeded ${count} default peafowl listings into Firestore`,
+    targetType,
+    targetId: `${collectionName}/default-pack`,
+    summary: `Seeded ${count} default peafowl items into Firestore "${collectionName}"`,
   });
   return count;
 }
@@ -509,6 +555,7 @@ export async function updateBookingRecord(
 export async function saveFarmSettings(
   settings: FarmSettings,
   adminEmail: string,
+  previousSettings?: FarmSettings,
 ): Promise<void> {
   await setDoc(
     doc(db, "settings", "farm"),
@@ -519,12 +566,18 @@ export async function saveFarmSettings(
     },
     { merge: true },
   );
+  const priceChanged =
+    previousSettings &&
+    (previousSettings.vipMonthlyPKR !== settings.vipMonthlyPKR ||
+      previousSettings.vipYearlyPKR !== settings.vipYearlyPKR);
   await logAdminAction({
     adminEmail,
-    action: "SETTINGS_UPDATE",
+    action: priceChanged ? "PRICE_CHANGE" : "SETTINGS_UPDATE",
     targetType: "settings",
     targetId: "settings/farm",
-    summary: `Updated farm settings (EasyPaisa: ${settings.easypaisaNumber}, Monthly: PKR ${settings.vipMonthlyPKR}, Yearly: PKR ${settings.vipYearlyPKR})`,
+    summary: priceChanged
+      ? `Updated farm settings & VIP pricing (Monthly: PKR ${previousSettings.vipMonthlyPKR}→${settings.vipMonthlyPKR}, Yearly: PKR ${previousSettings.vipYearlyPKR}→${settings.vipYearlyPKR})`
+      : `Updated farm settings (EasyPaisa: ${settings.easypaisaNumber}, Monthly: PKR ${settings.vipMonthlyPKR}, Yearly: PKR ${settings.vipYearlyPKR})`,
   });
 }
 

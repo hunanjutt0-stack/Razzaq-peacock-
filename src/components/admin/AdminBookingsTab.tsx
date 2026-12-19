@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { formatTimestamp, updateBookingRecord } from "../../lib/firestore";
+import { formatFirestoreError, formatTimestamp, updateBookingRecord } from "../../lib/firestore";
 import { BOOKING_STATUSES, type BookingRecord, type BookingStatus } from "../../types/admin";
 
 interface AdminBookingsTabProps {
@@ -50,9 +50,10 @@ export function AdminBookingsTab({ bookings, adminEmail }: AdminBookingsTabProps
       );
       setFeedback({ type: "ok", text: `Saved booking for ${b.customerName}.` });
     } catch (err) {
+      console.error("[AdminBookingsTab] update error:", err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to update booking.",
+        text: formatFirestoreError(err, "Failed to update booking."),
       });
     } finally {
       setBusyId(null);

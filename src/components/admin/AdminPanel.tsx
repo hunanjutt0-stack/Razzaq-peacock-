@@ -13,14 +13,17 @@ import {
 import { useApp } from "../../contexts/AppContext";
 import { ADMIN_EMAIL } from "../../lib/firebase";
 import {
+  formatFirestoreError,
   subscribeAdminLogs,
   subscribeAllBookings,
   subscribeAllOrders,
   subscribeAllUsers,
+  subscribePublicCollections,
 } from "../../lib/firestore";
 import type {
   AdminLogRecord,
   BookingRecord,
+  CatalogListing,
   OrderRecord,
   UserDirectoryRecord,
 } from "../../types/admin";
@@ -52,25 +55,68 @@ function AuthorizedAdminWorkspace() {
   const [bookings, setBookings] = useState<BookingRecord[]>([]);
   const [users, setUsers] = useState<UserDirectoryRecord[]>([]);
   const [logs, setLogs] = useState<AdminLogRecord[]>([]);
-  const [listenerError, setListenerError] = useState<string | null>(null);
+  const [listingsItems, setListingsItems] = useState<CatalogListing[]>([]);
+  const [listenerErrors, setListenerErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const onError = (err: Error) => {
-      setListenerError(
-        err.message || "Firestore permission error. Ensure firestore.rules are deployed.",
-      );
+    const recordError = (source: string) => (err: Error) => {
+      setListenerErrors((prev) => ({
+        ...prev,
+        [source]: formatFirestoreError(err, `Failed to load "${source}" from Firestore.`),
+      }));
+    };
+    const clearError = (source: string) => {
+      setListenerErrors((prev) => {
+        if (!prev[source]) return prev;
+        const next = { ...prev };
+        delete next[source];
+        return next;
+      });
     };
 
-    const unsubOrders = subscribeAllOrders(setOrders, onError);
-    const unsubBookings = subscribeAllBookings(setBookings, onError);
-    const unsubUsers = subscribeAllUsers(setUsers, onError);
-    const unsubLogs = subscribeAdminLogs(setLogs, onError);
+    const unsubOrders = subscribeAllOrders(
+      (rows) => {
+        clearError("orders");
+        setOrders(rows);
+      },
+      recordError("orders"),
+    );
+    const unsubBookings = subscribeAllBookings(
+      (rows) => {
+        clearError("bookings");
+        setBookings(rows);
+      },
+      recordError("bookings"),
+    );
+    const unsubUsers = subscribeAllUsers(
+      (rows) => {
+        clearError("users");
+        setUsers(rows);
+      },
+      recordError("users"),
+    );
+    const unsubLogs = subscribeAdminLogs(
+      (rows) => {
+        clearError("adminLogs");
+        setLogs(rows);
+      },
+      recordError("adminLogs"),
+    );
+    const unsubListings = subscribePublicCollections(
+      (rows) => {
+        clearError("listings");
+        setListingsItems(rows);
+      },
+      recordError("listings"),
+      "listings",
+    );
 
     return () => {
       unsubOrders();
       unsubBookings();
       unsubUsers();
       unsubLogs();
+      unsubListings();
     };
   }, []);
 
@@ -143,24 +189,35 @@ function AuthorizedAdminWorkspace() {
             </div>
           </div>
 
-          {listenerError && (
+          {Object.keys(listenerErrors).length > 0 && (
             <div
               role="alert"
-              className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed"
+              className="p-4 rounded-xl bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed space-y-2"
             >
-              <p className="font-semibold">Firestore Access Notice</p>
-              <p className="mt-1">{listenerError}</p>
-              <p className="mt-1 text-red-700">
-                Deploy the generated <code className="font-mono">firestore.rules</code> to Firebase
-                project <strong>razzaq-jathool-birds-cab94</strong> to enable live admin access.
-              </p>
+              <div className="flex items-center justify-between gap-2">
+                <p className="font-semibold">Firestore Access Notice (razzaq-jathool-birds-cab94)</p>
+                <button
+                  type="button"
+                  onClick={() => setListenerErrors({})}
+                  className="text-red-700 hover:underline font-medium"
+                >
+                  Dismiss
+                </button>
+              </div>
+              <ul className="space-y-1 list-disc list-inside">
+                {Object.entries(listenerErrors).map(([source, msg]) => (
+                  <li key={source}>
+                    <code className="font-mono font-semibold">{source}</code>: {msg}
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
           {activeTab === "overview" && (
             <AdminOverviewTab
               orders={orders}
-              listings={catalogListings}
+              listings={[...catalogListings, ...listingsItems]}
               bookings={bookings}
               users={users}
               onNavigateTab={(tab) => setActiveTab(tab)}
@@ -168,7 +225,11 @@ function AuthorizedAdminWorkspace() {
           )}
           {activeTab === "orders" && <AdminOrdersTab orders={orders} adminEmail={adminEmail} />}
           {activeTab === "catalog" && (
-            <AdminCatalogTab listings={catalogListings} adminEmail={adminEmail} />
+            <AdminCatalogTab
+              collectionsItems={catalogListings}
+              listingsItems={listingsItems}
+              adminEmail={adminEmail}
+            />
           )}
           {activeTab === "bookings" && (
             <AdminBookingsTab bookings={bookings} adminEmail={adminEmail} />

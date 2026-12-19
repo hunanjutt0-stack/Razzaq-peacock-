@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
-import { saveFarmSettings } from "../../lib/firestore";
+import { formatFirestoreError, saveFarmSettings } from "../../lib/firestore";
 import type { FarmSettings } from "../../types/admin";
 
 interface AdminSettingsTabProps {
@@ -29,12 +29,14 @@ export function AdminSettingsTab({ settings, adminEmail }: AdminSettingsTabProps
           vipYearlyPKR: Math.max(0, Number(form.vipYearlyPKR) || 0),
         },
         adminEmail,
+        settings,
       );
       setFeedback({ type: "ok", text: "Saved settings/farm to Firestore." });
     } catch (err) {
+      console.error("[AdminSettingsTab] save error:", err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to save farm settings.",
+        text: formatFirestoreError(err, "Failed to save farm settings."),
       });
     } finally {
       setBusy(false);

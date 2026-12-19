@@ -1,6 +1,11 @@
 import { useMemo, useState } from "react";
 import { Check, Download, Eye, Loader2, Search, X } from "lucide-react";
-import { formatPKR, formatTimestamp, updateOrderRecord } from "../../lib/firestore";
+import {
+  formatFirestoreError,
+  formatPKR,
+  formatTimestamp,
+  updateOrderRecord,
+} from "../../lib/firestore";
 import { ORDER_STATUSES, type OrderRecord, type OrderStatus } from "../../types/admin";
 
 interface AdminOrdersTabProps {
@@ -26,6 +31,7 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
       if (!q) return true;
       return (
         order.orderNumber?.toLowerCase().includes(q) ||
+        order.userId?.toLowerCase().includes(q) ||
         order.customerEmail?.toLowerCase().includes(q) ||
         order.customerName?.toLowerCase().includes(q) ||
         order.phone?.toLowerCase().includes(q) ||
@@ -58,9 +64,10 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
         setSelectedOrder({ ...selectedOrder, ...updates });
       }
     } catch (err) {
+      console.error("[AdminOrdersTab] update error:", err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to update order.",
+        text: formatFirestoreError(err, "Failed to update order."),
       });
     } finally {
       setBusyId(null);
@@ -70,6 +77,7 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
   const handleExportCsv = () => {
     const header = [
       "Order Number",
+      "User ID",
       "Customer Name",
       "Email",
       "Phone",
@@ -86,6 +94,7 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
     const escapeCell = (val: unknown) => `"${String(val ?? "").replace(/"/g, '""')}"`;
     const rows = filteredOrders.map((o) => [
       o.orderNumber,
+      o.userId,
       o.customerName,
       o.customerEmail,
       o.phone,
@@ -202,6 +211,12 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
                         {order.customerEmail}
                       </div>
                       <div className="text-xs text-neutral-500 tabular-nums">{order.phone}</div>
+                      <div
+                        className="text-[11px] font-mono text-neutral-400 truncate max-w-[150px]"
+                        title={order.userId}
+                      >
+                        UID: {order.userId}
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <div className="text-neutral-900">{order.itemName}</div>
@@ -328,6 +343,12 @@ export function AdminOrdersTab({ orders, adminEmail }: AdminOrdersTabProps) {
               <div>
                 <span className="text-xs text-neutral-500 block">Current Status</span>
                 <span className="font-medium text-[#0D0D0D]">{selectedOrder.status}</span>
+              </div>
+              <div className="sm:col-span-2">
+                <span className="text-xs text-neutral-500 block">Firebase User ID (userId)</span>
+                <span className="font-mono text-xs text-neutral-700 break-all">
+                  {selectedOrder.userId}
+                </span>
               </div>
             </div>
 

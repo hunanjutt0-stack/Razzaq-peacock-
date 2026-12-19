@@ -3,6 +3,7 @@ import { Loader2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import {
   compressImageToDataUrl,
   deleteCatalogListing,
+  formatFirestoreError,
   formatPKR,
   saveCatalogListing,
   seedDefaultCatalog,
@@ -13,11 +14,13 @@ import {
   CATALOG_CATEGORIES,
   type BloodlineType,
   type CatalogCategory,
+  type CatalogCollectionName,
   type CatalogListing,
 } from "../../types/admin";
 
 interface AdminCatalogTabProps {
-  listings: CatalogListing[];
+  collectionsItems: CatalogListing[];
+  listingsItems: CatalogListing[];
   adminEmail: string;
 }
 
@@ -36,22 +39,31 @@ const EMPTY_FORM = {
   origin: "Sangla Hill Sanctuary",
 };
 
-export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) {
+export function AdminCatalogTab({
+  collectionsItems,
+  listingsItems,
+  adminEmail,
+}: AdminCatalogTabProps) {
+  const [activeCollection, setActiveCollection] = useState<CatalogCollectionName>("collections");
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingItem, setEditingItem] = useState<CatalogListing | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<CatalogListing | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
 
+  const listings = activeCollection === "collections" ? collectionsItems : listingsItems;
+  const editingId = editingItem?.id || null;
+
   const openAdd = () => {
-    setEditingId(null);
+    setEditingItem(null);
     setForm(EMPTY_FORM);
     setFeedback(null);
     setIsFormOpen(true);
   };
 
   const openEdit = (item: CatalogListing) => {
-    setEditingId(item.id);
+    setEditingItem(item);
     setForm({
       name: item.name,
       category: item.category,
@@ -111,16 +123,24 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
         },
         editingId,
         adminEmail,
+        {
+          collectionName: activeCollection,
+          previousPricePKR: editingItem?.pricePKR,
+        },
       );
       setFeedback({
         type: "ok",
-        text: editingId ? `Updated "${form.name}".` : `Added "${form.name}" to catalog.`,
+        text: editingId
+          ? `Updated "${form.name}" in ${activeCollection}.`
+          : `Added "${form.name}" to ${activeCollection}.`,
       });
       setIsFormOpen(false);
+      setEditingItem(null);
     } catch (err) {
+      console.error(`[AdminCatalogTab] save error (${activeCollection}):`, err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to save listing.",
+        text: formatFirestoreError(err, "Failed to save listing."),
       });
     } finally {
       setBusy(false);
@@ -131,32 +151,34 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
     setBusy(true);
     setFeedback(null);
     try {
-      await toggleListingStock(item, adminEmail);
+      await toggleListingStock(item, adminEmail, activeCollection);
       setFeedback({
         type: "ok",
-        text: `"${item.name}" marked ${item.inStock ? "Sold Out" : "In Stock"}.`,
+        text: `"${item.name}" (${activeCollection}) marked ${item.inStock ? "Sold Out" : "In Stock"}.`,
       });
     } catch (err) {
+      console.error(`[AdminCatalogTab] stock toggle error (${activeCollection}):`, err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Could not toggle stock status.",
+        text: formatFirestoreError(err, "Could not toggle stock status."),
       });
     } finally {
       setBusy(false);
     }
   };
 
-  const handleDelete = async (item: CatalogListing) => {
-    if (!window.confirm(`Delete "${item.name}" permanently from Firestore?`)) return;
+  const confirmDelete = async (item: CatalogListing) => {
     setBusy(true);
     setFeedback(null);
     try {
-      await deleteCatalogListing(item, adminEmail);
-      setFeedback({ type: "ok", text: `Deleted "${item.name}".` });
+      await deleteCatalogListing(item, adminEmail, activeCollection);
+      setFeedback({ type: "ok", text: `Deleted "${item.name}" from ${activeCollection}.` });
+      setPendingDelete(null);
     } catch (err) {
+      console.error(`[AdminCatalogTab] delete error (${activeCollection}):`, err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to delete listing.",
+        text: formatFirestoreError(err, "Failed to delete listing."),
       });
     } finally {
       setBusy(false);
@@ -167,12 +189,16 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
     setBusy(true);
     setFeedback(null);
     try {
-      const count = await seedDefaultCatalog(adminEmail);
-      setFeedback({ type: "ok", text: `Imported ${count} default storefront listings.` });
+      const count = await seedDefaultCatalog(adminEmail, activeCollection);
+      setFeedback({
+        type: "ok",
+        text: `Imported ${count} default storefront items into "${activeCollection}".`,
+      });
     } catch (err) {
+      console.error(`[AdminCatalogTab] seed error (${activeCollection}):`, err);
       setFeedback({
         type: "err",
-        text: err instanceof Error ? err.message : "Failed to seed default catalog.",
+        text: formatFirestoreError(err, "Failed to seed default catalog."),
       });
     } finally {
       setBusy(false);
@@ -187,11 +213,33 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
             Birds, Eggs &amp; Stud Listings
           </h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Changes sync live to the storefront collections section.
+            Manage both Firestore <code className="font-mono">collections</code> (synced live to
+            storefront) and <code className="font-mono">listings</code>.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="inline-flex p-1 bg-neutral-200/70 rounded-lg">
+            {(["collections", "listings"] as const).map((col) => (
+              <button
+                key={col}
+                type="button"
+                onClick={() => {
+                  setActiveCollection(col);
+                  setPendingDelete(null);
+                  setFeedback(null);
+                }}
+                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  activeCollection === col
+                    ? "bg-white text-[#0D0D0D] shadow-sm"
+                    : "text-neutral-600 hover:text-[#0D0D0D]"
+                }`}
+              >
+                {col} ({col === "collections" ? collectionsItems.length : listingsItems.length})
+              </button>
+            ))}
+          </div>
+
           {listings.length === 0 && (
             <button
               type="button"
@@ -208,7 +256,7 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
             className="inline-flex items-center gap-2 px-4 py-2.5 bg-[#0D0D0D] text-white text-sm font-medium rounded-lg hover:bg-neutral-800 transition-colors"
           >
             <Plus className="w-4 h-4" />
-            Add Listing
+            Add to {activeCollection}
           </button>
         </div>
       </div>
@@ -225,11 +273,42 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
         </div>
       )}
 
+      {pendingDelete && (
+        <div
+          role="alertdialog"
+          className="p-4 rounded-xl bg-white border border-red-300 flex flex-wrap items-center justify-between gap-3 shadow-sm"
+        >
+          <p className="text-sm text-[#0D0D0D]">
+            Permanently delete <strong>{pendingDelete.name}</strong> from{" "}
+            <code className="font-mono text-xs">{activeCollection}</code>?
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => setPendingDelete(null)}
+              className="px-3.5 py-1.5 border border-neutral-300 rounded-lg text-xs font-medium hover:bg-neutral-50"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => confirmDelete(pendingDelete)}
+              className="px-3.5 py-1.5 bg-red-700 text-white rounded-lg text-xs font-semibold hover:bg-red-800 disabled:opacity-50 inline-flex items-center gap-1.5"
+            >
+              {busy && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Confirm Delete
+            </button>
+          </div>
+        </div>
+      )}
+
       {listings.length === 0 ? (
         <div className="bg-white border border-neutral-200 rounded-xl p-12 text-center text-sm text-neutral-500">
-          Firestore collection <code className="font-mono text-xs">collections</code> is empty right
-          now. Click <strong>Seed Default Catalog</strong> to import the 5 storefront listings or
-          add a new listing manually.
+          Firestore collection <code className="font-mono text-xs">{activeCollection}</code> is
+          empty right now. Click <strong>Seed Default Catalog</strong> to import the default
+          storefront listings or add a new item manually.
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
@@ -300,7 +379,7 @@ export function AdminCatalogTab({ listings, adminEmail }: AdminCatalogTabProps) 
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => handleDelete(item)}
+                      onClick={() => setPendingDelete(item)}
                       aria-label={`Delete ${item.name}`}
                       className="p-2 rounded-md border border-neutral-200 text-red-700 hover:bg-red-50"
                     >

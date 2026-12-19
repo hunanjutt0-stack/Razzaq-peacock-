@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from "react";
 import { CheckCircle2, Loader2, Upload, X } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
 import { buildWhatsAppUrl } from "../data/catalog";
-import { compressImageToDataUrl, formatPKR } from "../lib/firestore";
+import { compressImageToDataUrl, formatFirestoreError, formatPKR } from "../lib/firestore";
 import { WhatsAppIcon } from "./Icons";
 
 export function PaymentModal() {
@@ -94,9 +94,10 @@ export function PaymentModal() {
     } catch (err) {
       console.error("[PaymentModal] Firestore order submission failed:", err);
       setError(
-        err instanceof Error
-          ? err.message
-          : "Could not submit your verification to Firestore. Please try again.",
+        formatFirestoreError(
+          err,
+          "Could not submit your verification to Firestore. Please try again.",
+        ),
       );
     } finally {
       setIsSubmitting(false);
