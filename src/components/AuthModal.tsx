@@ -49,7 +49,8 @@ async function postJson<T>(url: string, body: Record<string, unknown>): Promise<
         : "Email OTP service is unavailable right now. Please try again or use Continue with Google.";
     const retryAfterSeconds =
       typeof data.retryAfterSeconds === "number" ? data.retryAfterSeconds : undefined;
-    throw { code, message, retryAfterSeconds };
+    const challenge = typeof data.challenge === "string" ? data.challenge : undefined;
+    throw { code, message, retryAfterSeconds, challenge };
   }
 
   return data as T;
@@ -75,6 +76,7 @@ export function AuthModal() {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [otpCode, setOtpCode] = useState("");
+  const [otpChallenge, setOtpChallenge] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [otpNotice, setOtpNotice] = useState<string | null>(null);
   const [authError, setAuthError] = useState<FirebaseAuthFailure | null>(null);
@@ -92,6 +94,7 @@ export function AuthModal() {
       setPassword("");
       setConfirmPassword("");
       setOtpCode("");
+      setOtpChallenge(null);
       setSignupStep("form");
       setResendCooldown(0);
     }
@@ -117,6 +120,7 @@ export function AuthModal() {
     setPassword("");
     setConfirmPassword("");
     setOtpCode("");
+    setOtpChallenge(null);
     setSignupStep("form");
     setResendCooldown(0);
     setAuthModalOpen(false);
@@ -135,6 +139,7 @@ export function AuthModal() {
         setPassword("");
         setConfirmPassword("");
         setOtpCode("");
+        setOtpChallenge(null);
         setSignupStep("form");
         setAuthModalOpen(false);
       }
@@ -160,11 +165,16 @@ export function AuthModal() {
     setOtpNotice(null);
 
     try {
-      const res = await postJson<{ ok: boolean; cooldownSeconds?: number }>("/api/auth/send-otp", {
+      const res = await postJson<{
+        ok: boolean;
+        challenge?: string;
+        cooldownSeconds?: number;
+      }>("/api/auth/send-otp", {
         name: trimmedName,
         email: trimmedEmail,
       });
       playSuccess();
+      setOtpChallenge(res.challenge || null);
       setSignupStep("otp");
       setOtpCode("");
       setResendCooldown(res.cooldownSeconds || 60);
@@ -250,6 +260,7 @@ export function AuthModal() {
         await postJson<{ verified: boolean }>("/api/auth/verify-otp", {
           email: trimmedEmail,
           otp: cleanOtp,
+          challenge: otpChallenge || "",
         });
 
         await signupWithEmail(name.trim(), trimmedEmail, password);
@@ -257,10 +268,19 @@ export function AuthModal() {
         setPassword("");
         setConfirmPassword("");
         setOtpCode("");
+        setOtpChallenge(null);
         setSignupStep("form");
         setResendCooldown(0);
         setAuthModalOpen(false);
       } catch (err) {
+        if (
+          typeof err === "object" &&
+          err !== null &&
+          "challenge" in err &&
+          typeof err.challenge === "string"
+        ) {
+          setOtpChallenge(err.challenge);
+        }
         const failure = toAuthFailure(err);
         console.error("[AuthModal] OTP verify / signup error:", failure, err);
         setAuthError(failure);
@@ -343,6 +363,7 @@ export function AuthModal() {
               setAuthError(null);
               setOtpNotice(null);
               clearRedirectError();
+              setOtpChallenge(null);
               setSignupStep("form");
               setMode("login");
             }}
@@ -360,6 +381,7 @@ export function AuthModal() {
               setAuthError(null);
               setOtpNotice(null);
               clearRedirectError();
+              setOtpChallenge(null);
               setSignupStep("form");
               setMode("signup");
             }}
@@ -460,6 +482,7 @@ export function AuthModal() {
                   setAuthError(null);
                   setOtpNotice(null);
                   setOtpCode("");
+                  setOtpChallenge(null);
                   setSignupStep("form");
                 }}
                 className="inline-flex items-center gap-1 text-neutral-600 hover:text-[#0D0D0D] font-medium disabled:opacity-40"
