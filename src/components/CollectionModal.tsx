@@ -1,17 +1,31 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
-import { buildWhatsAppUrl, FARM_INFO } from "../data/catalog";
+import { buildWhatsAppUrl } from "../data/catalog";
 import { WhatsAppIcon } from "./Icons";
 
 export function CollectionModal() {
-  const { user, playClick, selectedCollection, setSelectedCollection, setAuthModalOpen } = useApp();
+  const {
+    user,
+    farmSettings,
+    playClick,
+    selectedCollection,
+    setSelectedCollection,
+    setAuthModalOpen,
+    openOrderPaymentModal,
+  } = useApp();
   const [imgError, setImgError] = useState(false);
 
   if (!selectedCollection) return null;
 
+  const canSeePrice = Boolean(user || farmSettings.showPricesToGuests || !farmSettings.requireLoginForPrices);
+  const parsedFallbackPrice = Number(
+    selectedCollection.priceRange.replace(/,/g, "").match(/\d+/)?.[0] || 25000,
+  );
+  const unitPricePKR = selectedCollection.pricePKR ?? parsedFallbackPrice;
+
   const orderUrl = buildWhatsAppUrl(
-    `Hello ${FARM_INFO.brandName}, I am interested in ${selectedCollection.name} (${selectedCollection.bloodline}). Please share availability and pricing.`,
+    `Hello ${farmSettings.brandName}, I am interested in ${selectedCollection.name} (${selectedCollection.bloodline}). Please share availability and pricing.`,
   );
 
   return (
@@ -92,7 +106,7 @@ export function CollectionModal() {
           <div className="mt-auto pt-5 border-t border-neutral-100">
             <div className="flex items-baseline justify-between mb-4">
               <span className="text-xs text-neutral-500">Reference Range</span>
-              {user ? (
+              {canSeePrice ? (
                 <span className="text-base font-semibold text-[#0D0D0D] tabular-nums">
                   {selectedCollection.priceRange}
                 </span>
@@ -114,16 +128,37 @@ export function CollectionModal() {
                 Login to View Price &amp; Order
               </button>
             ) : (
-              <a
-                href={orderUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => playClick()}
-                className="w-full py-3 px-4 bg-[#1F9D55] text-white text-sm font-medium rounded-lg hover:bg-[#198246] transition-colors inline-flex items-center justify-center gap-2 min-h-[44px]"
-              >
-                <WhatsAppIcon className="w-4 h-4" />
-                Order on WhatsApp
-              </a>
+              <div className="space-y-2.5">
+                {selectedCollection.inStock !== false && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playClick();
+                      const draft = {
+                        itemName: selectedCollection.name,
+                        itemType: "bird" as const,
+                        unitPricePKR,
+                        quantity: 1,
+                      };
+                      setSelectedCollection(null);
+                      openOrderPaymentModal(draft);
+                    }}
+                    className="w-full py-3 px-4 bg-[#0D0D0D] text-white text-sm font-medium rounded-lg hover:bg-neutral-800 transition-colors min-h-[44px]"
+                  >
+                    Order via EasyPaisa
+                  </button>
+                )}
+                <a
+                  href={orderUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playClick()}
+                  className="w-full py-2.5 px-4 bg-[#1F9D55] text-white text-sm font-medium rounded-lg hover:bg-[#198246] transition-colors inline-flex items-center justify-center gap-2 min-h-[42px]"
+                >
+                  <WhatsAppIcon className="w-4 h-4" />
+                  Order on WhatsApp
+                </a>
+              </div>
             )}
           </div>
         </div>

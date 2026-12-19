@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Crown, LogOut, Menu, User, Volume2, VolumeX, X } from "lucide-react";
+import {
+  ChevronDown,
+  Crown,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  User,
+  Volume2,
+  VolumeX,
+  X,
+} from "lucide-react";
 import { useApp } from "../contexts/AppContext";
 import { FARM_INFO } from "../data/catalog";
 import { VerifiedBadgeIcon } from "./Icons";
@@ -14,7 +24,9 @@ const NAV_LINKS = [
 export function Header() {
   const {
     user,
+    isAdmin,
     isAuthLoading,
+    navigateTo,
     isMuted,
     toggleMute,
     playClick,
@@ -65,7 +77,11 @@ export function Header() {
 
           <a
             href="#top"
-            onClick={() => playClick()}
+            onClick={(e) => {
+              e.preventDefault();
+              playClick();
+              navigateTo("/");
+            }}
             className="font-serif text-lg sm:text-xl md:text-2xl font-bold tracking-[0.06em] text-[#0D0D0D] whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity"
           >
             {FARM_INFO.brandName}
@@ -85,7 +101,7 @@ export function Header() {
           </button>
         </div>
 
-        {/* Zone 2: Primary Navigation Links */}
+        {/* Zone 2: Primary Navigation Links (+ Admin strictly for verified owner) */}
         <nav className="hidden md:flex items-center gap-7 lg:gap-9" aria-label="Primary navigation">
           {NAV_LINKS.map((link) => (
             <a
@@ -97,6 +113,18 @@ export function Header() {
               {link.label}
             </a>
           ))}
+          {isAdmin && (
+            <button
+              type="button"
+              onClick={() => {
+                playClick();
+                navigateTo("/admin");
+              }}
+              className="text-sm font-semibold text-[#0D0D0D] hover:text-[#9C7C1C] transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 py-1 border-b border-[#0D0D0D]"
+            >
+              Admin
+            </button>
+          )}
         </nav>
 
         {/* Zone 3: Primary Action */}
@@ -166,6 +194,22 @@ export function Header() {
                       <p className="text-xs text-neutral-500 truncate mt-0.5">{user.email}</p>
                     </div>
                   </div>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        playClick();
+                        setIsProfileOpen(false);
+                        navigateTo("/admin");
+                      }}
+                      className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-[#0D0D0D] hover:bg-neutral-50 transition-colors"
+                    >
+                      <LayoutDashboard className="w-4 h-4 text-[#C9A434]" />
+                      Admin Panel
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -250,6 +294,19 @@ export function Header() {
                 {link.label}
               </a>
             ))}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => {
+                  playClick();
+                  setIsMobileMenuOpen(false);
+                  navigateTo("/admin");
+                }}
+                className="py-3 text-left text-sm font-semibold text-[#0D0D0D] hover:text-[#9C7C1C] transition-colors"
+              >
+                Admin Panel
+              </button>
+            )}
           </div>
         </nav>
       )}

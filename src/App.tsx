@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppProvider } from "./contexts/AppContext";
+import { AppProvider, useApp } from "./contexts/AppContext";
 import { Header } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { Brands } from "./components/Brands";
@@ -12,8 +12,10 @@ import { AuthModal } from "./components/AuthModal";
 import { PaymentModal } from "./components/PaymentModal";
 import { LogoutModal, PrivacyModal, ProfileModal, VerifiedModal } from "./components/InfoModals";
 import { Chatbot } from "./components/Chatbot";
+import { AdminPanel } from "./components/admin/AdminPanel";
 
-export default function App() {
+function AppShell() {
+  const { route } = useApp();
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
 
   const handleSelectBloodline = (collectionId: string) => {
@@ -26,33 +28,48 @@ export default function App() {
     }
   };
 
+  if (route === "/admin") {
+    return (
+      <>
+        <AdminPanel />
+        <AuthModal />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#F9F9F7] text-[#111111]">
+      <Header />
+
+      <main className="flex-1">
+        <Hero />
+        <Brands onSelectBloodline={handleSelectBloodline} />
+        <Collections
+          highlightedId={highlightedId}
+          onClearHighlight={() => setHighlightedId(null)}
+        />
+        <StudServices />
+        <Pricing />
+      </main>
+
+      <Footer />
+
+      <CollectionModal />
+      <AuthModal />
+      <PaymentModal />
+      <VerifiedModal />
+      <LogoutModal />
+      <ProfileModal />
+      <PrivacyModal />
+      <Chatbot />
+    </div>
+  );
+}
+
+export default function App() {
   return (
     <AppProvider>
-      <div className="min-h-screen flex flex-col bg-[#F9F9F7] text-[#111111]">
-        <Header />
-
-        <main className="flex-1">
-          <Hero />
-          <Brands onSelectBloodline={handleSelectBloodline} />
-          <Collections
-            highlightedId={highlightedId}
-            onClearHighlight={() => setHighlightedId(null)}
-          />
-          <StudServices />
-          <Pricing />
-        </main>
-
-        <Footer />
-
-        <CollectionModal />
-        <AuthModal />
-        <PaymentModal />
-        <VerifiedModal />
-        <LogoutModal />
-        <ProfileModal />
-        <PrivacyModal />
-        <Chatbot />
-      </div>
+      <AppShell />
     </AppProvider>
   );
 }

@@ -4,7 +4,7 @@ import { FARM_INFO } from "../data/catalog";
 import { TikTokIcon } from "./Icons";
 
 export function Footer() {
-  const { isMuted, toggleMute, playClick, setPrivacyModalOpen } = useApp();
+  const { farmSettings, isMuted, toggleMute, playClick, setPrivacyModalOpen } = useApp();
 
   return (
     <footer id="contact" className="bg-[#0D0D0D] text-white pt-16 pb-10">
@@ -12,7 +12,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-12 pb-12 border-b border-neutral-800">
           <div>
             <h3 className="font-serif text-xl sm:text-2xl font-bold tracking-[0.06em] mb-4">
-              {FARM_INFO.brandName}
+              {farmSettings.brandName}
             </h3>
             <p className="text-neutral-400 text-sm leading-relaxed max-w-sm mb-6">
               The ultimate destination for premium peafowl. Offering world-class peacock sales,
@@ -90,24 +90,24 @@ export function Footer() {
               <li className="flex items-start gap-3">
                 <Phone className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
                 <a
-                  href={`tel:${FARM_INFO.phone.replace(/\s+/g, "")}`}
+                  href={`tel:${farmSettings.contactPhone.replace(/\s+/g, "")}`}
                   className="hover:text-white transition-colors tabular-nums"
                 >
-                  {FARM_INFO.phone}
+                  {farmSettings.contactPhone}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <Mail className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
                 <a
-                  href={`mailto:${FARM_INFO.email}`}
+                  href={`mailto:${farmSettings.contactEmail}`}
                   className="hover:text-white transition-colors break-all"
                 >
-                  {FARM_INFO.email}
+                  {farmSettings.contactEmail}
                 </a>
               </li>
               <li className="flex items-start gap-3">
                 <MapPin className="w-4 h-4 mt-0.5 text-[#D4AF37] shrink-0" />
-                <span>{FARM_INFO.location}</span>
+                <span>{farmSettings.location}</span>
               </li>
             </ul>
           </div>

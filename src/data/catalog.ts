@@ -6,6 +6,8 @@ export interface CollectionItem {
   subtitle: string;
   availability: string;
   priceRange: string;
+  pricePKR?: number;
+  inStock?: boolean;
   ageStage: string;
   origin: string;
   description: string;

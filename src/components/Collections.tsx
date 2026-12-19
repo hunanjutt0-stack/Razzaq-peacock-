@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { useApp } from "../contexts/AppContext";
-import { buildWhatsAppUrl, COLLECTIONS, FARM_INFO, type CollectionItem } from "../data/catalog";
+import { buildWhatsAppUrl, type CollectionItem } from "../data/catalog";
 import { WhatsAppIcon } from "./Icons";
 
 type FilterCategory = "all" | "peafowl" | "breeding";
@@ -18,12 +18,23 @@ const FILTERS: { value: FilterCategory; label: string }[] = [
 ];
 
 export function Collections({ highlightedId, onClearHighlight }: CollectionsProps) {
-  const { user, playClick, setAuthModalOpen, setSelectedCollection } = useApp();
+  const {
+    user,
+    farmSettings,
+    displayCollections,
+    playClick,
+    setAuthModalOpen,
+    setSelectedCollection,
+  } = useApp();
   const [filter, setFilter] = useState<FilterCategory>("all");
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
+  const canSeePrice = Boolean(user || farmSettings.showPricesToGuests || !farmSettings.requireLoginForPrices);
+
   const visibleItems =
-    filter === "all" ? COLLECTIONS : COLLECTIONS.filter((item) => item.category === filter);
+    filter === "all"
+      ? displayCollections
+      : displayCollections.filter((item) => item.category === filter);
 
   const handleOpenDetail = (item: CollectionItem) => {
     playClick();
@@ -77,7 +88,7 @@ export function Collections({ highlightedId, onClearHighlight }: CollectionsProp
           {visibleItems.map((item) => {
             const isHighlighted = highlightedId === item.id;
             const orderUrl = buildWhatsAppUrl(
-              `Hello ${FARM_INFO.brandName}, I am interested in placing an order for ${item.name}. Please provide more details.`,
+              `Hello ${farmSettings.brandName}, I am interested in placing an order for ${item.name}. Please provide more details.`,
             );
 
             return (
@@ -126,7 +137,7 @@ export function Collections({ highlightedId, onClearHighlight }: CollectionsProp
                     <ArrowUpRight className="w-4 h-4 text-neutral-400 group-hover:text-[#0D0D0D] shrink-0 mt-1 transition-colors" />
                   </div>
 
-                  {user ? (
+                  {canSeePrice ? (
                     <p className="text-sm font-medium text-neutral-800 tabular-nums mb-5">
                       {item.priceRange}
                     </p>

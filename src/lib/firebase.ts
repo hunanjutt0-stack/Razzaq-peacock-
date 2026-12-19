@@ -1,5 +1,6 @@
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getAuth, GoogleAuthProvider } from "firebase/auth";
+import { getFirestore } from "firebase/firestore";
 
 const firebaseConfig = {
   apiKey: "AIzaSyDg0nNNHfkHLZ6DOHjBugZekUlWBIwZZWg",
@@ -14,6 +15,16 @@ const firebaseConfig = {
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
 export const auth = getAuth(app);
+export const db = getFirestore(app);
+
+export const ADMIN_EMAIL = "hunanjutt0@gmail.com";
+
+export function isAuthorizedAdmin(
+  user: { email?: string | null; emailVerified?: boolean } | null | undefined,
+): boolean {
+  if (!user || !user.email) return false;
+  return user.emailVerified === true && user.email.trim().toLowerCase() === ADMIN_EMAIL;
+}
 
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });

@@ -104,7 +104,15 @@ export function LogoutModal() {
 }
 
 export function ProfileModal() {
-  const { user, paymentHistory, isProfileModalOpen, setProfileModalOpen, playClick } = useApp();
+  const {
+    user,
+    isAdmin,
+    userOrders,
+    navigateTo,
+    isProfileModalOpen,
+    setProfileModalOpen,
+    playClick,
+  } = useApp();
   if (!isProfileModalOpen || !user) return null;
 
   const initials = (user.name || user.email || "U").trim().charAt(0).toUpperCase();
@@ -172,30 +180,45 @@ export function ProfileModal() {
             <span className="text-neutral-500">Membership</span>
             <span className="font-medium text-[#0D0D0D] inline-flex items-center gap-1.5">
               {user.isPremium && <Crown className="w-3.5 h-3.5 text-[#C9A434]" />}
-              {user.isPremium ? user.premiumPlan : "Standard"}
+              {user.isPremium ? user.premiumPlan : isAdmin ? "Owner / Admin" : "Standard"}
             </span>
           </div>
         </div>
 
+        {isAdmin && (
+          <button
+            type="button"
+            onClick={() => {
+              playClick();
+              setProfileModalOpen(false);
+              navigateTo("/admin");
+            }}
+            className="mt-4 w-full py-2.5 bg-[#0D0D0D] text-white text-sm font-medium rounded-lg hover:bg-neutral-800 transition-colors"
+          >
+            Open Admin Panel
+          </button>
+        )}
+
         <div className="mt-5">
           <h4 className="font-serif text-base font-semibold text-[#0D0D0D] mb-3">
-            Verification Requests
+            My Orders &amp; Verifications
           </h4>
-          {paymentHistory.length === 0 ? (
-            <p className="text-xs text-neutral-500">No membership verification requests yet.</p>
+          {userOrders.length === 0 ? (
+            <p className="text-xs text-neutral-500">No orders or payment verifications yet.</p>
           ) : (
             <div className="space-y-2.5 max-h-44 overflow-y-auto">
-              {paymentHistory.map((item) => (
+              {userOrders.map((item) => (
                 <div
                   key={item.id}
                   className="p-3 rounded-lg bg-[#F9F9F7] border border-neutral-200/80 text-xs"
                 >
-                  <div className="flex justify-between font-medium text-[#0D0D0D]">
-                    <span>{item.planType}</span>
-                    <span className="text-neutral-500 capitalize">{item.status}</span>
+                  <div className="flex justify-between gap-2 font-medium text-[#0D0D0D]">
+                    <span className="truncate">{item.itemName}</span>
+                    <span className="text-neutral-600 shrink-0">{item.status}</span>
                   </div>
                   <div className="text-neutral-500 mt-1 tabular-nums">
-                    {item.id} · TID {item.transactionId} · {item.submittedAt}
+                    {item.orderNumber} · TID {item.easypaisaTrxId} · PKR{" "}
+                    {Number(item.totalPKR || 0).toLocaleString("en-PK")}
                   </div>
                 </div>
               ))}

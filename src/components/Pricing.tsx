@@ -3,7 +3,7 @@ import { useApp } from "../contexts/AppContext";
 import { MEMBERSHIP_PLANS } from "../data/catalog";
 
 export function Pricing() {
-  const { user, playClick, setAuthModalOpen, openPaymentModal } = useApp();
+  const { user, farmSettings, playClick, setAuthModalOpen, openPaymentModal } = useApp();
 
   const handleSelectPlan = (planId: "VIP Monthly" | "VIP Yearly") => {
     playClick();
@@ -28,47 +28,52 @@ export function Pricing() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl mx-auto items-stretch">
-          {MEMBERSHIP_PLANS.map((plan) => (
-            <div
-              key={plan.id}
-              className={`rounded-2xl p-8 sm:p-10 flex flex-col border transition-shadow duration-200 ${
-                plan.featured
-                  ? "bg-[#0D0D0D] text-white border-[#C9A434]"
-                  : "bg-[#F9F9F7] text-[#0D0D0D] border-neutral-200 hover:shadow-md"
-              }`}
-            >
-              <div className="mb-7">
-                {plan.kicker ? (
-                  <p className="text-xs font-semibold text-[#E5C96E] tracking-[0.08em] mb-2">
-                    {plan.kicker}
-                  </p>
-                ) : (
-                  <p className="text-xs font-medium text-neutral-500 tracking-[0.08em] mb-2">
-                    Flexible Plan
-                  </p>
-                )}
+          {MEMBERSHIP_PLANS.map((plan) => {
+            const livePrice = (
+              plan.id === "VIP Yearly" ? farmSettings.vipYearlyPKR : farmSettings.vipMonthlyPKR
+            ).toLocaleString("en-PK");
 
-                <h3
-                  className={`font-serif text-2xl font-semibold ${
-                    plan.featured ? "text-[#E5C96E]" : "text-[#0D0D0D]"
-                  }`}
-                >
-                  {plan.name}
-                </h3>
+            return (
+              <div
+                key={plan.id}
+                className={`rounded-2xl p-8 sm:p-10 flex flex-col border transition-shadow duration-200 ${
+                  plan.featured
+                    ? "bg-[#0D0D0D] text-white border-[#C9A434]"
+                    : "bg-[#F9F9F7] text-[#0D0D0D] border-neutral-200 hover:shadow-md"
+                }`}
+              >
+                <div className="mb-7">
+                  {plan.kicker ? (
+                    <p className="text-xs font-semibold text-[#E5C96E] tracking-[0.08em] mb-2">
+                      {plan.kicker}
+                    </p>
+                  ) : (
+                    <p className="text-xs font-medium text-neutral-500 tracking-[0.08em] mb-2">
+                      Flexible Plan
+                    </p>
+                  )}
 
-                <div className="mt-5 flex items-baseline gap-2">
-                  <span className="text-4xl font-bold tracking-tight tabular-nums">
-                    {plan.price}
-                  </span>
-                  <span
-                    className={`text-sm font-medium ${
-                      plan.featured ? "text-neutral-400" : "text-neutral-500"
+                  <h3
+                    className={`font-serif text-2xl font-semibold ${
+                      plan.featured ? "text-[#E5C96E]" : "text-[#0D0D0D]"
                     }`}
                   >
-                    {plan.unit}
-                  </span>
+                    {plan.name}
+                  </h3>
+
+                  <div className="mt-5 flex items-baseline gap-2">
+                    <span className="text-4xl font-bold tracking-tight tabular-nums">
+                      {livePrice}
+                    </span>
+                    <span
+                      className={`text-sm font-medium ${
+                        plan.featured ? "text-neutral-400" : "text-neutral-500"
+                      }`}
+                    >
+                      {plan.unit}
+                    </span>
+                  </div>
                 </div>
-              </div>
 
               <ul className="space-y-3.5 mb-9 flex-1">
                 {plan.features.map((feature) => (
@@ -88,19 +93,20 @@ export function Pricing() {
                 ))}
               </ul>
 
-              <button
-                type="button"
-                onClick={() => handleSelectPlan(plan.id)}
-                className={`w-full py-3 px-5 rounded-lg text-sm font-semibold tracking-wide transition-colors min-h-[44px] whitespace-nowrap ${
-                  plan.featured
-                    ? "bg-[#D4AF37] text-[#0D0D0D] hover:bg-[#c59f2a]"
-                    : "bg-[#0D0D0D] text-white hover:bg-neutral-800"
-                }`}
-              >
-                Upgrade Now
-              </button>
-            </div>
-          ))}
+                <button
+                  type="button"
+                  onClick={() => handleSelectPlan(plan.id)}
+                  className={`w-full py-3 px-5 rounded-lg text-sm font-semibold tracking-wide transition-colors min-h-[44px] whitespace-nowrap ${
+                    plan.featured
+                      ? "bg-[#D4AF37] text-[#0D0D0D] hover:bg-[#c59f2a]"
+                      : "bg-[#0D0D0D] text-white hover:bg-neutral-800"
+                  }`}
+                >
+                  Upgrade Now
+                </button>
+              </div>
+            );
+          })}
         </div>
       </div>
     </section>

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from "react";
 import {
   createUserWithEmailAndPassword,
   getRedirectResult,
@@ -10,13 +10,23 @@ import {
   updateProfile,
   type User as FirebaseUser,
 } from "firebase/auth";
-import { auth, googleProvider } from "../lib/firebase";
-import type { CollectionItem } from "../data/catalog";
+import { auth, googleProvider, isAuthorizedAdmin } from "../lib/firebase";
+import {
+  createOrderInFirestore,
+  DEFAULT_FARM_SETTINGS,
+  subscribeFarmSettings,
+  subscribePublicCollections,
+  subscribeUserOrders,
+  syncUserProfileToFirestore,
+} from "../lib/firestore";
+import { COLLECTIONS, type CollectionItem } from "../data/catalog";
+import type { CatalogListing, FarmSettings, OrderRecord } from "../types/admin";
 
 export interface UserProfile {
   uid: string;
   name: string;
   email: string;
+  emailVerified: boolean;
   photoURL: string | null;
   provider: "google" | "email";
   isPremium?: boolean;
@@ -24,21 +34,31 @@ export interface UserProfile {
   joinedAt: string;
 }
 
-export interface PaymentRequest {
-  id: string;
-  userEmail: string;
-  phoneNumber: string;
-  transactionId: string;
-  planType: "VIP Monthly" | "VIP Yearly";
-  submittedAt: string;
-  status: "pending";
+export interface FirebaseAuthFailure {
+  code: string;
+  message: string;
+}
+
+export interface OrderDraft {
+  itemName: string;
+  itemType: "bird" | "membership";
+  unitPricePKR: number;
+  quantity: number;
+  planType?: "VIP Monthly" | "VIP Yearly";
 }
 
 interface AppContextValue {
   user: UserProfile | null;
+  isAdmin: boolean;
   isAuthLoading: boolean;
   redirectError: FirebaseAuthFailure | null;
   clearRedirectError: () => void;
+  route: "/" | "/admin";
+  navigateTo: (path: "/" | "/admin") => void;
+  farmSettings: FarmSettings;
+  catalogListings: CatalogListing[];
+  displayCollections: CollectionItem[];
+  userOrders: OrderRecord[];
   isMuted: boolean;
   toggleMute: () => void;
   playClick: () => void;
@@ -47,8 +67,15 @@ interface AppContextValue {
   loginWithEmail: (email: string, password: string) => Promise<void>;
   signupWithEmail: (name: string, email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  submitPayment: (req: Omit<PaymentRequest, "id" | "submittedAt" | "status">) => PaymentRequest;
-  paymentHistory: PaymentRequest[];
+  submitOrder: (input: {
+    phone: string;
+    easypaisaTrxId: string;
+    quantity: number;
+    proofImageUrl?: string;
+    itemName: string;
+    itemType: "bird" | "membership";
+    totalPKR: number;
+  }) => Promise<OrderRecord>;
   isAuthModalOpen: boolean;
   setAuthModalOpen: (open: boolean) => void;
   isLogoutModalOpen: boolean;
@@ -59,7 +86,9 @@ interface AppContextValue {
   setPrivacyModalOpen: (open: boolean) => void;
   isPaymentModalOpen: boolean;
   selectedPlan: "VIP Monthly" | "VIP Yearly";
+  orderDraft: OrderDraft | null;
   openPaymentModal: (plan: "VIP Monthly" | "VIP Yearly") => void;
+  openOrderPaymentModal: (draft: OrderDraft) => void;
   closePaymentModal: () => void;
   selectedCollection: CollectionItem | null;
   setSelectedCollection: (item: CollectionItem | null) => void;
@@ -68,7 +97,6 @@ interface AppContextValue {
 }
 
 const STORAGE_MUTED_KEY = "rjb_muted_v1";
-const STORAGE_PAYMENTS_KEY = "rjb_payments_v1";
 
 const AppContext = createContext<AppContextValue | null>(null);
 
@@ -115,16 +143,12 @@ function mapFirebaseUser(fbUser: FirebaseUser): UserProfile {
     uid: fbUser.uid,
     name: fbUser.displayName?.trim() || fallbackName,
     email,
+    emailVerified: fbUser.emailVerified === true,
     photoURL: fbUser.photoURL || null,
     provider: hasGoogle ? "google" : "email",
     isPremium: false,
     joinedAt: created.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
   };
-}
-
-export interface FirebaseAuthFailure {
-  code: string;
-  message: string;
 }
 
 function extractAuthFailure(err: unknown, context: string): FirebaseAuthFailure & Error {
@@ -152,25 +176,54 @@ const REDIRECT_FALLBACK_CODES = new Set([
   "auth/internal-error",
 ]);
 
+function readCurrentRoute(): "/" | "/admin" {
+  if (typeof window === "undefined") return "/";
+  return window.location.pathname.startsWith("/admin") ? "/admin" : "/";
+}
+
+function listingToCollectionItem(item: CatalogListing): CollectionItem {
+  const category: "peafowl" | "breeding" =
+    item.category === "Breeding & Eggs" ? "breeding" : "peafowl";
+  const priceText =
+    item.priceRangeLabel?.trim() || `PKR ${Number(item.pricePKR || 0).toLocaleString("en-PK")}`;
+  return {
+    id: item.id,
+    name: item.name,
+    category,
+    bloodline: item.bloodline,
+    subtitle: item.category,
+    availability: item.inStock ? (item.stockQty <= 2 ? "Limited Stock" : "Available") : "Sold Out",
+    priceRange: priceText,
+    pricePKR: Number(item.pricePKR || 0),
+    inStock: item.inStock,
+    ageStage: item.ageStage || "Contact for age details",
+    origin: item.origin || FARM_SETTINGS_FALLBACK_ORIGIN,
+    description: item.description,
+    highlights:
+      Array.isArray(item.highlights) && item.highlights.length > 0
+        ? item.highlights
+        : ["Health-checked prior to dispatch", "Direct breeder consultation included"],
+    image: item.imageUrl || "/src/assets/images/collection_indian_blue_1797658096058.jpg",
+  };
+}
+
+const FARM_SETTINGS_FALLBACK_ORIGIN = "Sangla Hill Sanctuary";
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   const [redirectError, setRedirectError] = useState<FirebaseAuthFailure | null>(null);
+  const [route, setRoute] = useState<"/" | "/admin">(readCurrentRoute);
+
+  const [farmSettings, setFarmSettings] = useState<FarmSettings>(DEFAULT_FARM_SETTINGS);
+  const [catalogListings, setCatalogListings] = useState<CatalogListing[]>([]);
+  const [userOrders, setUserOrders] = useState<OrderRecord[]>([]);
 
   const [isMuted, setIsMuted] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_MUTED_KEY) === "true";
     } catch {
       return false;
-    }
-  });
-
-  const [paymentHistory, setPaymentHistory] = useState<PaymentRequest[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_PAYMENTS_KEY);
-      return saved ? (JSON.parse(saved) as PaymentRequest[]) : [];
-    } catch {
-      return [];
     }
   });
 
@@ -181,7 +234,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [isPaymentModalOpen, setPaymentModalOpen] = useState(false);
   const [isProfileModalOpen, setProfileModalOpen] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<"VIP Monthly" | "VIP Yearly">("VIP Monthly");
+  const [orderDraft, setOrderDraft] = useState<OrderDraft | null>(null);
   const [selectedCollection, setSelectedCollection] = useState<CollectionItem | null>(null);
+
+  const isAdmin = useMemo(() => isAuthorizedAdmin(user), [user]);
+
+  const navigateTo = useCallback((path: "/" | "/admin") => {
+    if (window.location.pathname !== path) {
+      window.history.pushState({}, "", path);
+    }
+    setRoute(path);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }, []);
+
+  useEffect(() => {
+    const onPopState = () => setRoute(readCurrentRoute());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  // Subscribe to public settings/farm and public collections
+  useEffect(() => {
+    const unsubSettings = subscribeFarmSettings(setFarmSettings);
+    const unsubCatalog = subscribePublicCollections(setCatalogListings);
+    return () => {
+      unsubSettings();
+      unsubCatalog();
+    };
+  }, []);
 
   // Sync Firebase Auth state and complete any pending redirect sign-in.
   useEffect(() => {
@@ -190,9 +270,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     getRedirectResult(auth)
       .then((result) => {
         if (active && result?.user) {
-          setUser(mapFirebaseUser(result.user));
+          const profile = mapFirebaseUser(result.user);
+          setUser(profile);
           setRedirectError(null);
           setAuthModalOpen(false);
+          syncUserProfileToFirestore({
+            uid: profile.uid,
+            displayName: profile.name,
+            email: profile.email,
+            photoURL: profile.photoURL,
+            provider: profile.provider,
+            emailVerified: profile.emailVerified,
+          });
         }
       })
       .catch((err) => {
@@ -203,7 +292,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (!active) return;
-      setUser(fbUser ? mapFirebaseUser(fbUser) : null);
+      if (fbUser) {
+        const profile = mapFirebaseUser(fbUser);
+        setUser(profile);
+        syncUserProfileToFirestore({
+          uid: profile.uid,
+          displayName: profile.name,
+          email: profile.email,
+          photoURL: profile.photoURL,
+          provider: profile.provider,
+          emailVerified: profile.emailVerified,
+        });
+      } else {
+        setUser(null);
+      }
       setIsAuthLoading(false);
     });
 
@@ -213,6 +315,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
+  // Subscribe strictly to the logged-in user's own orders
+  useEffect(() => {
+    if (!user?.uid) {
+      setUserOrders([]);
+      return;
+    }
+    const unsub = subscribeUserOrders(user.uid, setUserOrders);
+    return () => unsub();
+  }, [user?.uid]);
+
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_MUTED_KEY, String(isMuted));
@@ -221,13 +333,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isMuted]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_PAYMENTS_KEY, JSON.stringify(paymentHistory));
-    } catch {
-      // Ignore storage quota errors.
+  const displayCollections = useMemo<CollectionItem[]>(() => {
+    if (catalogListings.length > 0) {
+      return catalogListings.map(listingToCollectionItem);
     }
-  }, [paymentHistory]);
+    return COLLECTIONS;
+  }, [catalogListings]);
 
   const toggleMute = useCallback(() => {
     setIsMuted((prev) => !prev);
@@ -257,7 +368,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } catch (err: unknown) {
       const failure = extractAuthFailure(err, "signInWithPopup");
 
-      // Fall back to redirect when popups are blocked or fail in iframe/mobile environments.
       if (REDIRECT_FALLBACK_CODES.has(failure.code)) {
         try {
           await signInWithRedirect(auth, googleProvider);
@@ -302,50 +412,89 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       await signOut(auth);
       setUser(null);
+      setUserOrders([]);
       setRedirectError(null);
       setLogoutModalOpen(false);
       setProfileModalOpen(false);
+      if (window.location.pathname.startsWith("/admin")) {
+        window.history.pushState({}, "", "/");
+        setRoute("/");
+      }
     } catch (err) {
       throw extractAuthFailure(err, "signOut");
     }
   }, []);
 
-  const openPaymentModal = useCallback((plan: "VIP Monthly" | "VIP Yearly") => {
-    setSelectedPlan(plan);
+  const openPaymentModal = useCallback(
+    (plan: "VIP Monthly" | "VIP Yearly") => {
+      const unitPricePKR =
+        plan === "VIP Yearly" ? farmSettings.vipYearlyPKR : farmSettings.vipMonthlyPKR;
+      setSelectedPlan(plan);
+      setOrderDraft({
+        itemName: plan,
+        itemType: "membership",
+        unitPricePKR,
+        quantity: 1,
+        planType: plan,
+      });
+      setPaymentModalOpen(true);
+    },
+    [farmSettings.vipMonthlyPKR, farmSettings.vipYearlyPKR],
+  );
+
+  const openOrderPaymentModal = useCallback((draft: OrderDraft) => {
+    setOrderDraft(draft);
     setPaymentModalOpen(true);
   }, []);
 
   const closePaymentModal = useCallback(() => {
     setPaymentModalOpen(false);
+    setOrderDraft(null);
   }, []);
 
-  const submitPayment = useCallback(
-    (req: Omit<PaymentRequest, "id" | "submittedAt" | "status">): PaymentRequest => {
-      const record: PaymentRequest = {
-        ...req,
-        id: `RJB-${Date.now().toString().slice(-6)}`,
-        submittedAt: new Date().toLocaleString("en-US", {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        }),
-        status: "pending",
-      };
-      setPaymentHistory((prev) => [record, ...prev]);
-      return record;
+  const submitOrder = useCallback(
+    async (input: {
+      phone: string;
+      easypaisaTrxId: string;
+      quantity: number;
+      proofImageUrl?: string;
+      itemName: string;
+      itemType: "bird" | "membership";
+      totalPKR: number;
+    }): Promise<OrderRecord> => {
+      if (!user) {
+        throw new Error("Please log in before submitting an EasyPaisa payment verification.");
+      }
+      return createOrderInFirestore({
+        userId: user.uid,
+        customerName: user.name,
+        customerEmail: user.email,
+        phone: input.phone,
+        itemName: input.itemName,
+        itemType: input.itemType,
+        quantity: input.quantity,
+        totalPKR: input.totalPKR,
+        easypaisaTrxId: input.easypaisaTrxId,
+        proofImageUrl: input.proofImageUrl,
+      });
     },
-    [],
+    [user],
   );
 
   return (
     <AppContext.Provider
       value={{
         user,
+        isAdmin,
         isAuthLoading,
         redirectError,
         clearRedirectError,
+        route,
+        navigateTo,
+        farmSettings,
+        catalogListings,
+        displayCollections,
+        userOrders,
         isMuted,
         toggleMute,
         playClick,
@@ -354,8 +503,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loginWithEmail,
         signupWithEmail,
         logout,
-        submitPayment,
-        paymentHistory,
+        submitOrder,
         isAuthModalOpen,
         setAuthModalOpen,
         isLogoutModalOpen,
@@ -366,7 +514,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setPrivacyModalOpen,
         isPaymentModalOpen,
         selectedPlan,
+        orderDraft,
         openPaymentModal,
+        openOrderPaymentModal,
         closePaymentModal,
         selectedCollection,
         setSelectedCollection,
