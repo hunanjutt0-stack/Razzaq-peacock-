@@ -200,7 +200,7 @@ export function Header() {
                     {user.name}
                   </span>
                   <span className="text-[11px] text-neutral-500 truncate w-full text-left">
-                    {user.email}
+                    {user.email || user.phoneNumber || ""}
                   </span>
                 </span>
                 <ChevronDown className="w-4 h-4 text-neutral-500 hidden sm:block shrink-0" />
@@ -230,7 +230,9 @@ export function Header() {
                         <span className="truncate">{user.name}</span>
                         {user.isPremium && <Crown className="w-3.5 h-3.5 text-[#C9A434] shrink-0" />}
                       </p>
-                      <p className="text-xs text-neutral-500 truncate mt-0.5">{user.email}</p>
+                      <p className="text-xs text-neutral-500 truncate mt-0.5">
+                        {user.email || user.phoneNumber || ""}
+                      </p>
                     </div>
                   </div>
 

@@ -31,9 +31,10 @@ export interface UserProfile {
   uid: string;
   name: string;
   email: string;
+  phoneNumber?: string;
   emailVerified: boolean;
   photoURL: string | null;
-  provider: "google" | "email";
+  provider: "google" | "email" | "phone";
   isPremium?: boolean;
   premiumPlan?: "VIP Monthly" | "VIP Yearly";
   joinedAt: string;
@@ -74,6 +75,7 @@ interface AppContextValue {
   loginWithGoogle: () => Promise<{ redirected: boolean }>;
   loginWithEmail: (email: string, password: string) => Promise<void>;
   signupWithEmail: (name: string, email: string, password: string) => Promise<void>;
+  completePhoneSignIn: (fbUser: FirebaseUser) => Promise<void>;
   logout: () => Promise<void>;
   submitOrder: (input: {
     phone: string;
@@ -135,14 +137,17 @@ function playTone(frequency: number, duration: number, volume: number) {
 
 function mapFirebaseUser(fbUser: FirebaseUser): UserProfile {
   const email = fbUser.email || "";
+  const phoneNumber = fbUser.phoneNumber || undefined;
   const fallbackName = email
     ? email
         .split("@")[0]
         .replace(/[._-]+/g, " ")
         .replace(/\b\w/g, (ch) => ch.toUpperCase())
-    : "Member";
+    : phoneNumber || "Member";
 
   const hasGoogle = fbUser.providerData.some((p) => p.providerId === "google.com");
+  const hasPhone =
+    fbUser.providerData.some((p) => p.providerId === "phone") || (Boolean(phoneNumber) && !email);
   const created = fbUser.metadata.creationTime
     ? new Date(fbUser.metadata.creationTime)
     : new Date();
@@ -151,9 +156,10 @@ function mapFirebaseUser(fbUser: FirebaseUser): UserProfile {
     uid: fbUser.uid,
     name: fbUser.displayName?.trim() || fallbackName,
     email,
+    phoneNumber,
     emailVerified: fbUser.emailVerified === true,
     photoURL: fbUser.photoURL || null,
-    provider: hasGoogle ? "google" : "email",
+    provider: hasGoogle ? "google" : hasPhone ? "phone" : "email",
     isPremium: false,
     joinedAt: created.toLocaleDateString("en-US", { month: "long", year: "numeric" }),
   };
@@ -333,6 +339,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           uid: profile.uid,
           displayName: profile.name,
           email: profile.email,
+          phoneNumber: profile.phoneNumber,
           photoURL: profile.photoURL,
           provider: profile.provider,
           emailVerified: profile.emailVerified,
@@ -480,6 +487,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const completePhoneSignIn = useCallback(async (fbUser: FirebaseUser): Promise<void> => {
+    const profile = mapFirebaseUser(fbUser);
+    setUser(profile);
+    await syncUserProfileToFirestore({
+      uid: profile.uid,
+      displayName: profile.name,
+      email: profile.email,
+      phoneNumber: profile.phoneNumber,
+      photoURL: profile.photoURL,
+      provider: profile.provider,
+      emailVerified: profile.emailVerified,
+    });
+  }, []);
+
   const logout = useCallback(async (): Promise<void> => {
     try {
       await signOut(auth);
@@ -579,6 +600,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loginWithGoogle,
         loginWithEmail,
         signupWithEmail,
+        completePhoneSignIn,
         logout,
         submitOrder,
         isAuthModalOpen,
