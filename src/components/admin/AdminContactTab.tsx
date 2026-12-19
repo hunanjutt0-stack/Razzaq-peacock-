@@ -146,6 +146,23 @@ export function AdminContactTab({ draft, onChange }: AdminContactTabProps) {
               className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]"
             />
           </label>
+
+          <label className="block space-y-1.5">
+            <span className="text-xs font-medium text-neutral-700">Telegram URL</span>
+            <input
+              type="url"
+              value={contact.socialLinks.telegram}
+              onChange={(e) => updateSocial({ telegram: e.target.value })}
+              placeholder="https://t.me/..."
+              className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#0D0D0D]"
+            />
+            {contact.socialLinks.telegram.trim() !== "" &&
+              !/^https?:\/\/.+/i.test(contact.socialLinks.telegram.trim()) && (
+                <span className="block text-[11px] text-amber-700">
+                  Enter a valid URL starting with https:// or http:// (otherwise it will be ignored on save).
+                </span>
+              )}
+          </label>
         </div>
       </section>
     </div>

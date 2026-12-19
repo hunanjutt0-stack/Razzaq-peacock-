@@ -54,6 +54,7 @@ export interface SocialLinksConfig {
   instagram: string;
   youtube: string;
   tiktok: string;
+  telegram: string;
 }
 
 export interface ContactConfig {
@@ -285,6 +286,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
       instagram: FARM_INFO.instagramUrl,
       youtube: "",
       tiktok: FARM_INFO.tiktokUrl,
+      telegram: "",
     },
   },
   sections: {
@@ -372,6 +374,21 @@ export function sanitizeSafeUrl(value: unknown, fallback: string): string {
   const trimmed = value.trim();
   if (!trimmed) return "";
   if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    return fallback;
+  }
+  return fallback;
+}
+
+export function sanitizeHttpUrl(value: unknown, fallback: string): string {
+  if (typeof value !== "string") return fallback;
+  const trimmed = value.trim();
+  if (!trimmed) return "";
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
@@ -543,10 +560,11 @@ export function mergeSiteConfig(raw: unknown): SiteConfig {
       phone: asString(rawContact.phone, d.contact.phone, 40),
       address: asString(rawContact.address, d.contact.address, 160),
       socialLinks: {
-        facebook: sanitizeSafeUrl(rawSocial.facebook, ""),
-        instagram: sanitizeSafeUrl(rawSocial.instagram, d.contact.socialLinks.instagram),
-        youtube: sanitizeSafeUrl(rawSocial.youtube, ""),
-        tiktok: sanitizeSafeUrl(rawSocial.tiktok, d.contact.socialLinks.tiktok),
+        facebook: sanitizeHttpUrl(rawSocial.facebook, ""),
+        instagram: sanitizeHttpUrl(rawSocial.instagram, d.contact.socialLinks.instagram),
+        youtube: sanitizeHttpUrl(rawSocial.youtube, ""),
+        tiktok: sanitizeHttpUrl(rawSocial.tiktok, d.contact.socialLinks.tiktok),
+        telegram: sanitizeHttpUrl(rawSocial.telegram, ""),
       },
     },
     sections: {

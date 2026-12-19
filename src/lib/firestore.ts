@@ -661,11 +661,15 @@ export async function saveSiteConfig(
   const { updatedAt: _u, updatedBy: _b, ...persistable } = sanitized;
   void _u;
   void _b;
-  await setDoc(doc(db, "config", "site"), {
-    ...persistable,
-    updatedAt: serverTimestamp(),
-    updatedBy: adminEmail.toLowerCase(),
-  });
+  await setDoc(
+    doc(db, "config", "site"),
+    {
+      ...persistable,
+      updatedAt: serverTimestamp(),
+      updatedBy: adminEmail.toLowerCase(),
+    },
+    { merge: true },
+  );
   await logAdminAction({
     adminEmail,
     action: "SITE_CONFIG_PUBLISH",

@@ -2,7 +2,7 @@ import { Facebook, Instagram, Mail, MapPin, Phone, Volume2, VolumeX, Youtube } f
 import { useApp } from "../contexts/AppContext";
 import { FARM_INFO } from "../data/catalog";
 import { buildSiteWhatsAppUrl } from "../lib/applySiteTheme";
-import { TikTokIcon, WhatsAppIcon } from "./Icons";
+import { TelegramIcon, TikTokIcon, WhatsAppIcon } from "./Icons";
 
 export function Footer() {
   const { siteConfig, isMuted, toggleMute, playClick, setPrivacyModalOpen, navigateTo } = useApp();
@@ -75,6 +75,18 @@ export function Footer() {
                   aria-label={`Follow ${branding.siteTitle} on TikTok`}
                 >
                   <TikTokIcon className="w-5 h-5" />
+                </a>
+              )}
+              {contact.socialLinks.telegram && (
+                <a
+                  href={contact.socialLinks.telegram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playClick()}
+                  className="text-neutral-300 hover:text-white transition-colors p-2"
+                  aria-label="Telegram"
+                >
+                  <TelegramIcon className="w-5 h-5" />
                 </a>
               )}
               <a
