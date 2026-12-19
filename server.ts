@@ -4,7 +4,6 @@ import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 import { GoogleGenAI } from "@google/genai";
-import { handleSendOtp, handleVerifyOtp } from "./api/auth/_otp.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -46,14 +45,6 @@ async function startServer() {
   const app = express();
   app.set("trust proxy", true);
   app.use(express.json({ limit: "1mb" }));
-
-  app.post("/api/auth/send-otp", async (req, res) => {
-    await handleSendOtp(req, res);
-  });
-
-  app.post("/api/auth/verify-otp", async (req, res) => {
-    await handleVerifyOtp(req, res);
-  });
 
   app.post("/api/chat", async (req, res) => {
     const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
