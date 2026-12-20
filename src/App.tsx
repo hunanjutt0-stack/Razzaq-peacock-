@@ -80,13 +80,13 @@ function AppShell() {
   return (
     <div
       data-rjb-app-root="true"
-      className="min-h-screen flex flex-col"
+      className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col"
       style={{ backgroundColor: "var(--surface)", color: "var(--text)" }}
     >
       <AnnouncementBar />
       <Header />
 
-      <main className="flex-1">
+      <main className="flex-1 w-full max-w-full overflow-x-hidden">
         {route === "/gallery" ? <GallerySection /> : orderedBodySections}
         <Banner300x250AdSlot />
       </main>

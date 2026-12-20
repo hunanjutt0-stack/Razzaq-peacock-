@@ -68,7 +68,7 @@ export function Collections({ highlightedId, onClearHighlight }: CollectionsProp
           <div
             role="tablist"
             aria-label="Filter collections"
-            className="inline-flex items-center gap-1 p-1 bg-neutral-200/70 self-start md:self-auto"
+            className="inline-flex items-center gap-1 p-1 bg-neutral-200/70 self-start md:self-auto max-w-full overflow-x-auto hide-scrollbar"
             style={{ borderRadius: "var(--btn-radius)" }}
           >
             {FILTERS.map((tab) => (

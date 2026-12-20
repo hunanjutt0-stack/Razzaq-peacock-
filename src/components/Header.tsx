@@ -66,18 +66,24 @@ export function Header() {
   const initials = (user?.name || user?.email || "U").trim().charAt(0).toUpperCase();
   const showPhoto = Boolean(user?.photoURL && !avatarFailed);
 
+  const rawSiteTitle = (siteConfig.branding.siteTitle || "").trim();
+  const displaySiteTitle =
+    !rawSiteTitle || rawSiteTitle.toLowerCase() === "razzaq jathool birds"
+      ? "Razzaq Peacock Birds"
+      : rawSiteTitle;
+
   return (
-    <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-sm border-b border-neutral-200/80">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 md:h-[72px] flex items-center justify-between gap-4 md:gap-8">
+    <header className="sticky top-0 z-50 w-full max-w-full bg-white/95 backdrop-blur-sm border-b border-neutral-200/80 overflow-x-clip">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 md:h-[72px] flex items-center justify-between gap-2 sm:gap-4 md:gap-8">
         {/* Zone 1: Brand Wordmark */}
-        <div className="flex items-center gap-2 min-w-0 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1 lg:flex-initial">
           <button
             type="button"
             onClick={() => {
               playClick();
               setIsMobileMenuOpen((prev) => !prev);
             }}
-            className="lg:hidden p-2 -ml-2 text-neutral-700 hover:text-black transition-colors min-h-[44px] min-w-[44px] flex items-center justify-center"
+            className="lg:hidden p-1.5 -ml-1.5 text-neutral-700 hover:text-black transition-colors min-h-[40px] min-w-[36px] shrink-0 flex items-center justify-center"
             aria-label={isMobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
           >
             {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -90,10 +96,10 @@ export function Header() {
               playClick();
               navigateTo("/");
             }}
-            className="font-serif text-lg sm:text-xl md:text-2xl font-bold tracking-[0.06em] whitespace-nowrap shrink-0 hover:opacity-85 transition-opacity"
+            className="font-serif text-[15px] sm:text-xl md:text-2xl font-bold tracking-[0.02em] sm:tracking-[0.06em] truncate min-w-0 hover:opacity-85 transition-opacity"
             style={{ color: "var(--text)" }}
           >
-            {siteConfig.branding.siteTitle}
+            {displaySiteTitle}
           </a>
 
           {siteConfig.branding.verifiedBadge && (
@@ -103,10 +109,10 @@ export function Header() {
                 playClick();
                 setVerifiedModalOpen(true);
               }}
-              className="shrink-0 p-1 rounded-full hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2"
+              className="shrink-0 p-0.5 sm:p-1 rounded-full hover:scale-110 transition-transform focus-visible:outline-none focus-visible:ring-2"
               style={{ ["--tw-ring-color" as string]: "var(--accent)" }}
               title="Verified Business"
-              aria-label={`Verify ${siteConfig.branding.siteTitle} authenticity`}
+              aria-label={`Verify ${displaySiteTitle} authenticity`}
             >
               <VerifiedBadgeIcon className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -305,7 +311,7 @@ export function Header() {
                 playClick();
                 setAuthModalOpen(true);
               }}
-              className="px-4 py-2.5 text-white text-xs sm:text-sm font-medium tracking-wide hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 min-h-[40px] focus-visible:outline-none focus-visible:ring-2"
+              className="px-2.5 sm:px-4 py-2 sm:py-2.5 text-white text-[11px] sm:text-sm font-medium tracking-wide hover:opacity-90 transition-opacity whitespace-nowrap shrink-0 min-h-[38px] sm:min-h-[40px] focus-visible:outline-none focus-visible:ring-2"
               style={{
                 backgroundColor: "var(--bg-primary)",
                 borderRadius: "var(--btn-radius)",

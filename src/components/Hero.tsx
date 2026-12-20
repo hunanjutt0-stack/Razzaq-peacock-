@@ -21,7 +21,7 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="relative w-full h-[70vh] min-h-[520px] max-h-[820px] flex items-center justify-center overflow-hidden"
+      className="relative w-full max-w-full min-h-[540px] sm:min-h-[580px] lg:min-h-[640px] pt-24 pb-20 sm:pt-28 sm:pb-24 lg:py-32 scroll-mt-20 flex items-center justify-center overflow-hidden"
       style={{ backgroundColor: "var(--bg-primary)" }}
     >
       {!imgError && heroImageUrl ? (
@@ -49,7 +49,7 @@ export function Hero() {
         }}
       />
 
-      <div className="relative z-10 max-w-3xl mx-auto px-6 text-center">
+      <div className="relative z-10 w-full max-w-3xl mx-auto px-5 sm:px-6 text-center">
         {siteConfig.branding.locationText && (
           <p
             className="text-xs sm:text-sm font-medium tracking-[0.14em] mb-4"
@@ -59,11 +59,11 @@ export function Hero() {
           </p>
         )}
 
-        <h1 className="font-serif text-[clamp(2.5rem,5.2vw,4.5rem)] leading-[1.08] font-semibold text-white tracking-[0.02em] mb-5">
+        <h1 className="font-serif text-[clamp(2.15rem,8vw,4.5rem)] leading-[1.12] font-semibold text-white tracking-[0.02em] mb-5 break-words">
           {siteConfig.branding.heroTitle}
         </h1>
 
-        <p className="text-neutral-100 text-base sm:text-lg md:text-[1.15rem] leading-relaxed font-normal max-w-2xl mx-auto mb-9">
+        <p className="text-neutral-100 text-[15px] sm:text-lg md:text-[1.15rem] leading-relaxed font-normal max-w-2xl mx-auto mb-9">
           {siteConfig.branding.heroSubtitle}
         </p>
 
