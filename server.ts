@@ -3,7 +3,6 @@ import express from "express";
 import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
-import chatHandler from "./api/chat.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -15,11 +14,6 @@ async function startServer() {
   const app = express();
   app.set("trust proxy", true);
   app.use(express.json({ limit: "1mb" }));
-
-  // Share the exact same Vercel serverless handler in local Express preview.
-  app.all("/api/chat", async (req, res) => {
-    await chatHandler(req, res);
-  });
 
   if (!IS_PROD) {
     const { createServer: createViteServer } = await import("vite");

@@ -133,7 +133,7 @@ export function AdminJuttAiTab({ draft, onChange }: AdminJuttAiTabProps) {
         </label>
 
         <label className="block space-y-1.5">
-          <span className="text-xs font-medium text-neutral-700">Fallback Error Message</span>
+          <span className="text-xs font-medium text-neutral-700">Default Fallback Reply</span>
           <textarea
             rows={2}
             maxLength={300}
@@ -198,7 +198,7 @@ export function AdminJuttAiTab({ draft, onChange }: AdminJuttAiTabProps) {
             Instant FAQ Rules (English &amp; Roman Urdu)
           </h2>
           <p className="text-xs text-neutral-500 mt-1">
-            When a customer message matches any comma-separated keyword, JUTT AI replies immediately using the matching language rule before calling Gemini.
+            When a customer message matches any comma-separated keyword, JUTT AI replies immediately using local matching (no external API or API key required).
           </p>
         </div>
 

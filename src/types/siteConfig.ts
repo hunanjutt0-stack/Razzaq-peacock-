@@ -310,9 +310,9 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     botName: "JUTT AI",
     subtitle: "Farm Concierge · English & Roman Urdu",
     welcomeMessage:
-      "Assalam-o-Alaikum! Welcome to Razzaq Jathool Birds. Ask me about our peafowl bloodlines, breeding pairs, nationwide delivery, or farm visits in English or Roman Urdu.",
+      "Assalam-o-Alaikum! Welcome to Razzaq Jathol Birds. Ask me about our peafowl bloodlines, breeding pairs, nationwide delivery, or farm visits in English or Roman Urdu.",
     fallbackMessage:
-      "Unable to connect right now. Please click Order on WhatsApp (+92 341 7975790) for immediate assistance.",
+      "For tailored quotes or custom requests, please click Order on WhatsApp (+92 341 7975790) and our team will assist you right away.",
     quickReplies: [
       "Which breeds are available?",
       "Do you deliver across Pakistan?",
