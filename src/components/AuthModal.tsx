@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, X } from "lucide-react";
 import { useApp, type FirebaseAuthFailure } from "../contexts/AppContext";
-import { FARM_INFO } from "../data/catalog";
 import { GoogleIcon } from "./Icons";
+import rpbSquareLogo from "../assets/images/rpb_square_logo_1797750315863.jpg";
 
 function toAuthFailure(err: unknown): FirebaseAuthFailure {
   const code =
@@ -46,6 +46,7 @@ export function AuthModal() {
       setAuthError(null);
       setPassword("");
       setConfirmPassword("");
+      setMode("login");
     }
   }, [isAuthModalOpen, redirectError]);
 
@@ -59,6 +60,7 @@ export function AuthModal() {
     clearRedirectError();
     setPassword("");
     setConfirmPassword("");
+    setMode("login");
     setAuthModalOpen(false);
   };
 
@@ -144,7 +146,7 @@ export function AuthModal() {
 
   return (
     <div
-      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-md p-4"
       onClick={resetAndClose}
     >
       <div
@@ -152,7 +154,7 @@ export function AuthModal() {
         aria-modal="true"
         aria-labelledby="auth-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="bg-white max-w-md w-full rounded-2xl p-7 sm:p-8 shadow-2xl relative animate-[fadeIn_0.18s_ease-out] max-h-[92vh] overflow-y-auto"
+        className="w-full max-w-[420px] rounded-2xl bg-[#171717] border border-white/10 p-7 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.65)] relative animate-[fadeIn_0.18s_ease-out] max-h-[92vh] overflow-y-auto text-neutral-100"
       >
         <button
           type="button"
@@ -162,21 +164,35 @@ export function AuthModal() {
           }}
           disabled={isBusy}
           aria-label="Close sign in dialog"
-          className="absolute top-4 right-4 w-9 h-9 rounded-full text-neutral-500 hover:text-black hover:bg-neutral-100 flex items-center justify-center transition-colors disabled:opacity-40"
+          className="absolute top-4 right-4 w-9 h-9 rounded-full text-neutral-400 hover:text-white hover:bg-white/10 flex items-center justify-center transition-colors disabled:opacity-40"
         >
           <X className="w-4 h-4" />
         </button>
 
-        <div className="text-center mb-6">
-          <h2 id="auth-modal-title" className="font-serif text-2xl font-semibold text-[#0D0D0D]">
-            {mode === "login" ? "Welcome Back" : "Create Account"}
+        {/* Centered square brand logo & heading */}
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="w-14 h-14 rounded-2xl overflow-hidden border border-white/10 bg-[#0F0F0F] shadow-lg mb-4 shrink-0">
+            <img
+              src={rpbSquareLogo}
+              alt="Razzaq Peacock Birds"
+              className="w-full h-full object-cover scale-[1.06]"
+            />
+          </div>
+          <h2
+            id="auth-modal-title"
+            className="text-xl sm:text-[22px] font-semibold tracking-tight text-white leading-snug"
+          >
+            {mode === "login" ? "Sign in to Razzaq Peacock Birds" : "Create your account"}
           </h2>
-          <p className="text-sm text-neutral-500 mt-1.5">
-            Sign in to view reference prices and order directly from {FARM_INFO.brandName}.
+          <p className="text-sm text-neutral-400 mt-1.5 max-w-[300px] leading-relaxed">
+            {mode === "login"
+              ? "Unlock live reference prices and order directly from our sanctuary."
+              : "Join Razzaq Peacock Birds to view pricing and manage your orders."}
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-1 p-1 bg-neutral-100 rounded-lg mb-5">
+        {/* Mode toggle */}
+        <div className="grid grid-cols-2 gap-1 p-1 bg-[#212121] border border-white/[0.06] rounded-xl mb-5">
           <button
             type="button"
             disabled={isBusy}
@@ -186,8 +202,10 @@ export function AuthModal() {
               clearRedirectError();
               setMode("login");
             }}
-            className={`py-2 text-xs sm:text-sm font-medium rounded-md transition-colors ${
-              mode === "login" ? "bg-white text-[#0D0D0D] shadow-sm" : "text-neutral-600"
+            className={`py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${
+              mode === "login"
+                ? "bg-[#2F2F2F] text-white shadow-sm"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             Log In
@@ -201,8 +219,10 @@ export function AuthModal() {
               clearRedirectError();
               setMode("signup");
             }}
-            className={`py-2 text-xs sm:text-sm font-medium rounded-md transition-colors ${
-              mode === "signup" ? "bg-white text-[#0D0D0D] shadow-sm" : "text-neutral-600"
+            className={`py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors ${
+              mode === "signup"
+                ? "bg-[#2F2F2F] text-white shadow-sm"
+                : "text-neutral-400 hover:text-neutral-200"
             }`}
           >
             Sign Up
@@ -212,14 +232,14 @@ export function AuthModal() {
         {authError && (
           <div
             role="alert"
-            className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 leading-relaxed"
+            className="mb-4 p-3 rounded-xl bg-red-950/60 border border-red-500/30 text-xs text-red-200 leading-relaxed"
           >
-            <p className="font-semibold break-all">{authError.code}</p>
-            <p className="mt-1 break-words">{authError.message}</p>
+            <p className="font-semibold text-red-100 break-all">{authError.code}</p>
+            <p className="mt-1 break-words text-red-200/90">{authError.message}</p>
             {authError.code === "auth/unauthorized-domain" && (
-              <p className="mt-1.5 text-red-700">
-                Add <strong className="break-all">{window.location.hostname}</strong> in Firebase
-                Console → Authentication → Settings → Authorized domains.
+              <p className="mt-1.5 text-red-200">
+                Add <strong className="break-all text-white">{window.location.hostname}</strong> in
+                Firebase Console → Authentication → Settings → Authorized domains.
               </p>
             )}
           </div>
@@ -230,10 +250,10 @@ export function AuthModal() {
           type="button"
           onClick={handleGoogleSignIn}
           disabled={isBusy}
-          className="w-full py-3 px-4 rounded-lg border border-[#0D0D0D] bg-white text-[#0D0D0D] text-sm font-semibold hover:bg-[#0D0D0D] hover:text-white transition-colors inline-flex items-center justify-center gap-3 min-h-[46px] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C9A434]"
+          className="w-full py-3 px-4 rounded-xl bg-white text-[#0D0D0D] text-sm font-semibold hover:bg-neutral-200 transition-colors inline-flex items-center justify-center gap-3 min-h-[46px] disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
         >
           {isGoogleLoading ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#0D0D0D]" />
           ) : (
             <GoogleIcon className="w-4 h-4 shrink-0" />
           )}
@@ -242,18 +262,22 @@ export function AuthModal() {
           </span>
         </button>
 
+        {/* Subtle divider */}
         <div className="flex items-center gap-3 my-5">
-          <div className="h-px bg-neutral-200 flex-1" />
-          <span className="text-xs text-neutral-400">or with email</span>
-          <div className="h-px bg-neutral-200 flex-1" />
+          <div className="h-px bg-white/10 flex-1" />
+          <span className="text-[11px] font-medium uppercase tracking-widest text-neutral-500">
+            or
+          </span>
+          <div className="h-px bg-white/10 flex-1" />
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Email / Password form */}
+        <form onSubmit={handleSubmit} className="space-y-3.5">
           {mode === "signup" && (
             <div>
               <label
                 htmlFor="auth-name"
-                className="block text-xs font-medium text-neutral-700 mb-1.5"
+                className="block text-xs font-medium text-neutral-300 mb-1.5"
               >
                 Full Name
               </label>
@@ -264,7 +288,7 @@ export function AuthModal() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Tariq Mahmood"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0D0D0D] disabled:bg-neutral-50"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#212121] border border-white/10 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/30 transition-colors disabled:opacity-60"
               />
             </div>
           )}
@@ -272,36 +296,38 @@ export function AuthModal() {
           <div>
             <label
               htmlFor="auth-email"
-              className="block text-xs font-medium text-neutral-700 mb-1.5"
+              className="block text-xs font-medium text-neutral-300 mb-1.5"
             >
-              Email Address
+              Email address
             </label>
             <input
               id="auth-email"
               type="email"
+              autoComplete="email"
               disabled={isBusy}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="name@example.com"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0D0D0D] disabled:bg-neutral-50"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#212121] border border-white/10 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/30 transition-colors disabled:opacity-60"
             />
           </div>
 
           <div>
             <label
               htmlFor="auth-password"
-              className="block text-xs font-medium text-neutral-700 mb-1.5"
+              className="block text-xs font-medium text-neutral-300 mb-1.5"
             >
               Password
             </label>
             <input
               id="auth-password"
               type="password"
+              autoComplete={mode === "login" ? "current-password" : "new-password"}
               disabled={isBusy}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="At least 6 characters"
-              className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0D0D0D] disabled:bg-neutral-50"
+              className="w-full px-3.5 py-2.5 rounded-xl bg-[#212121] border border-white/10 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/30 transition-colors disabled:opacity-60"
             />
           </div>
 
@@ -309,18 +335,19 @@ export function AuthModal() {
             <div>
               <label
                 htmlFor="auth-confirm-password"
-                className="block text-xs font-medium text-neutral-700 mb-1.5"
+                className="block text-xs font-medium text-neutral-300 mb-1.5"
               >
-                Confirm Password
+                Confirm password
               </label>
               <input
                 id="auth-confirm-password"
                 type="password"
+                autoComplete="new-password"
                 disabled={isBusy}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder="Re-enter your password"
-                className="w-full px-3.5 py-2.5 rounded-lg border border-neutral-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#0D0D0D] disabled:bg-neutral-50"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#212121] border border-white/10 text-sm text-white placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-white/25 focus:border-white/30 transition-colors disabled:opacity-60"
               />
             </div>
           )}
@@ -328,12 +355,16 @@ export function AuthModal() {
           <button
             type="submit"
             disabled={isBusy}
-            className="w-full py-3 bg-[#0D0D0D] text-white text-sm font-semibold rounded-lg hover:bg-neutral-800 transition-colors min-h-[44px] mt-2 inline-flex items-center justify-center gap-2 disabled:opacity-60"
+            className="w-full py-3 mt-1 rounded-xl bg-[#2F2F2F] hover:bg-[#3A3A3A] border border-white/15 text-white text-sm font-semibold transition-colors min-h-[46px] inline-flex items-center justify-center gap-2 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
           >
             {isEmailLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-            {mode === "login" ? "Log In" : "Create Account"}
+            {mode === "login" ? "Continue with Email" : "Create Account"}
           </button>
         </form>
+
+        <p className="mt-5 text-center text-[11px] text-neutral-500">
+          Sangla Hill, Punjab · Private access for breeders &amp; collectors
+        </p>
       </div>
     </div>
   );
