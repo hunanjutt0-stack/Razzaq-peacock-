@@ -174,7 +174,7 @@ export function AuthModal() {
           <div className="w-14 h-14 rounded-2xl overflow-hidden border border-white/10 bg-[#0F0F0F] shadow-lg mb-4 shrink-0">
             <img
               src={rpbSquareLogo}
-              alt="Razzaq Peacock Birds"
+              alt="Razzaq Jathol Birds"
               className="w-full h-full object-cover scale-[1.06]"
             />
           </div>
@@ -182,12 +182,12 @@ export function AuthModal() {
             id="auth-modal-title"
             className="text-xl sm:text-[22px] font-semibold tracking-tight text-white leading-snug"
           >
-            {mode === "login" ? "Sign in to Razzaq Peacock Birds" : "Create your account"}
+            {mode === "login" ? "Sign in to Razzaq Jathol Birds" : "Create your account"}
           </h2>
           <p className="text-sm text-neutral-400 mt-1.5 max-w-[300px] leading-relaxed">
             {mode === "login"
               ? "Unlock live reference prices and order directly from our sanctuary."
-              : "Join Razzaq Peacock Birds to view pricing and manage your orders."}
+              : "Join Razzaq Jathol Birds to view pricing and manage your orders."}
           </p>
         </div>
 

@@ -68,8 +68,10 @@ export function Header() {
 
   const rawSiteTitle = (siteConfig.branding.siteTitle || "").trim();
   const displaySiteTitle =
-    !rawSiteTitle || rawSiteTitle.toLowerCase() === "razzaq jathool birds"
-      ? "Razzaq Peacock Birds"
+    !rawSiteTitle ||
+    rawSiteTitle.toLowerCase() === "razzaq jathool birds" ||
+    rawSiteTitle.toLowerCase() === "razzaq peacock birds"
+      ? "Razzaq Jathol Birds"
       : rawSiteTitle;
 
   return (

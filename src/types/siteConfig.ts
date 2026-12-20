@@ -338,7 +338,7 @@ export const DEFAULT_SITE_CONFIG: SiteConfig = {
     ],
   },
   seo: {
-    metaTitle: "Razzaq Jathool Birds - Exotic Excellence",
+    metaTitle: "Razzaq Jathol Birds - Exotic Excellence",
     metaDescription:
       "Ultra-premium peacock sales and exclusive stud farm services featuring majestic peafowl bloodlines in Sangla Hill, Punjab, Pakistan.",
   },
@@ -539,7 +539,14 @@ export function mergeSiteConfig(raw: unknown): SiteConfig {
       buttonStyle,
     },
     branding: {
-      siteTitle: asString(rawBranding.siteTitle, d.branding.siteTitle, 80) || d.branding.siteTitle,
+      siteTitle: (() => {
+        const val = asString(rawBranding.siteTitle, d.branding.siteTitle, 80) || d.branding.siteTitle;
+        const lower = val.toLowerCase();
+        if (lower === "razzaq jathool birds" || lower === "razzaq peacock birds") {
+          return "Razzaq Jathol Birds";
+        }
+        return val;
+      })(),
       verifiedBadge: asBool(rawBranding.verifiedBadge, d.branding.verifiedBadge),
       locationText: asString(rawBranding.locationText, d.branding.locationText, 120),
       heroTitle: asString(rawBranding.heroTitle, d.branding.heroTitle, 100),
@@ -581,7 +588,12 @@ export function mergeSiteConfig(raw: unknown): SiteConfig {
       faqRules,
     },
     seo: {
-      metaTitle: asString(rawSeo.metaTitle, d.seo.metaTitle, 100) || d.seo.metaTitle,
+      metaTitle: (() => {
+        const val = asString(rawSeo.metaTitle, d.seo.metaTitle, 100) || d.seo.metaTitle;
+        return val
+          .replace(/razzaq jathool birds/gi, "Razzaq Jathol Birds")
+          .replace(/razzaq peacock birds/gi, "Razzaq Jathol Birds");
+      })(),
       metaDescription: asString(rawSeo.metaDescription, d.seo.metaDescription, 220),
     },
     adsterra: {

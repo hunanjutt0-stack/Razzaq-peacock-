@@ -26,7 +26,7 @@ export interface MembershipPlan {
 }
 
 export const FARM_INFO = {
-  brandName: "Razzaq Jathool Birds",
+  brandName: "Razzaq Jathol Birds",
   manager: "Hunan Jutt",
   phone: "+92 341 7975790",
   whatsappNumber: "923417975790",

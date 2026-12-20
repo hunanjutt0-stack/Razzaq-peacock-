@@ -21,53 +21,66 @@ export function Hero() {
   return (
     <section
       id="top"
-      className="relative w-full max-w-full min-h-[540px] sm:min-h-[580px] lg:min-h-[640px] pt-24 pb-20 sm:pt-28 sm:pb-24 lg:py-32 scroll-mt-20 flex items-center justify-center overflow-hidden"
+      className="relative w-full max-w-full scroll-mt-20 overflow-hidden lg:h-[70vh] lg:min-h-[560px] lg:max-h-[820px] lg:flex lg:items-center lg:justify-center"
       style={{ backgroundColor: "var(--bg-primary)" }}
     >
-      {!imgError && heroImageUrl ? (
-        <img
-          src={heroImageUrl}
-          alt={siteConfig.branding.heroTitle || siteConfig.branding.siteTitle}
-          referrerPolicy="no-referrer"
-          onError={() => setImgError(true)}
-          className="absolute inset-0 w-full h-full object-cover object-[center_35%]"
-        />
-      ) : (
+      {/* Wide 16:9 landscape photo frame on mobile & tablet; full-bleed background on desktop */}
+      <div className="relative w-full aspect-[16/9] min-h-[260px] max-h-[460px] overflow-hidden lg:absolute lg:inset-0 lg:aspect-auto lg:min-h-0 lg:max-h-none">
+        {!imgError && heroImageUrl ? (
+          <img
+            src={heroImageUrl}
+            alt={siteConfig.branding.heroTitle || siteConfig.branding.siteTitle}
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+            className="w-full h-full object-cover object-[75%_25%] lg:object-[center_35%]"
+          />
+        ) : (
+          <div
+            aria-hidden="true"
+            className="w-full h-full bg-gradient-to-br from-[#0d1f18] via-[#11191a] to-[#0a0a0a]"
+          />
+        )}
+
+        {/* Subtle bottom fade into the dark hero panel on mobile & tablet */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-[#0d1f18] via-[#11191a] to-[#0a0a0a]"
+          className="absolute inset-0 lg:hidden"
+          style={{
+            background:
+              "linear-gradient(to top, var(--bg-primary) 0%, rgba(0,0,0,0.22) 34%, rgba(0,0,0,0.12) 100%)",
+          }}
         />
-      )}
 
-      {/* Configurable contrast scrim */}
-      <div
-        aria-hidden="true"
-        className="absolute inset-0"
-        style={{
-          backgroundColor: "#000000",
-          opacity: siteConfig.theme.heroOverlayOpacity,
-        }}
-      />
+        {/* Desktop configurable contrast scrim */}
+        <div
+          aria-hidden="true"
+          className="hidden lg:block absolute inset-0"
+          style={{
+            backgroundColor: "#000000",
+            opacity: siteConfig.theme.heroOverlayOpacity,
+          }}
+        />
+      </div>
 
-      <div className="relative z-10 w-full max-w-3xl mx-auto px-5 sm:px-6 text-center">
+      <div className="relative z-10 w-full max-w-3xl mx-auto px-5 sm:px-6 pt-3 pb-12 sm:pt-5 sm:pb-14 lg:py-0 text-center">
         {siteConfig.branding.locationText && (
           <p
-            className="text-xs sm:text-sm font-medium tracking-[0.14em] mb-4"
+            className="text-xs sm:text-sm font-medium tracking-[0.14em] mb-3 sm:mb-4"
             style={{ color: "var(--accent)" }}
           >
             {siteConfig.branding.locationText}
           </p>
         )}
 
-        <h1 className="font-serif text-[clamp(2.15rem,8vw,4.5rem)] leading-[1.12] font-semibold text-white tracking-[0.02em] mb-5 break-words">
+        <h1 className="font-serif text-[clamp(2.25rem,7.5vw,4.5rem)] leading-[1.1] font-semibold text-white tracking-[0.02em] mb-4 sm:mb-5 break-words">
           {siteConfig.branding.heroTitle}
         </h1>
 
-        <p className="text-neutral-100 text-[15px] sm:text-lg md:text-[1.15rem] leading-relaxed font-normal max-w-2xl mx-auto mb-9">
+        <p className="text-neutral-200 lg:text-neutral-100 text-[15px] sm:text-lg md:text-[1.15rem] leading-relaxed font-normal max-w-2xl mx-auto mb-8 sm:mb-9">
           {siteConfig.branding.heroSubtitle}
         </p>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4">
           {!user ? (
             <button
               type="button"
